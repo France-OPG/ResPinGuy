@@ -314,7 +314,14 @@ EOF
     cat > "$RPG_ETC_TMP/profile.d/99-respinguy-live.sh" <<EOF
 # ResPinGuy live : "install" lance l'installateur
 if [ ! -x /usr/local/bin/install ]; then
-    install() { sudo bash /usr/share/ResPinGuy-File/respinguy-install "\$@"; }
+    install() {
+        if [ "\$1" = "-g" ] || [ "\$1" = "--gui" ]; then
+            shift
+            sudo respinguy -g --install "\$@"
+        else
+            sudo bash /usr/share/ResPinGuy-File/respinguy-install "\$@"
+        fi
+    }
 fi
 EOF
     chmod 0644 "$RPG_ETC_TMP/profile.d/99-respinguy-live.sh"
@@ -322,7 +329,7 @@ EOF
     # "install" aussi dans les shells interactifs (bash/zsh)
     for f in bash.bashrc bashrc zsh/zshrc zshrc; do
         [ -f "$RPG_ETC_TMP/$f" ] || continue
-        printf '\n# ResPinGuy live : "install" lance l installateur\nif [ ! -x /usr/local/bin/install ]; then install() { sudo bash /usr/share/ResPinGuy-File/respinguy-install "$@"; }; fi\n' >> "$RPG_ETC_TMP/$f"
+        printf '\n# ResPinGuy live : "install" lance l installateur\nif [ ! -x /usr/local/bin/install ]; then install() { if [ "$1" = "-g" ] || [ "$1" = "--gui" ]; then shift; sudo respinguy -g --install "$@"; else sudo bash /usr/share/ResPinGuy-File/respinguy-install "$@"; fi; }; fi\n' >> "$RPG_ETC_TMP/$f"
     done
 
     # Icône de l'installateur graphique sur le bureau du live.

@@ -1,53 +1,54 @@
 #!/bin/bash
 #----------------------------------------------------------------------------------------------
-# ResPinGuy - lanceur utilisé par les icônes du bureau
-# Il reste valide même si l'interface graphique n'est pas encore installée.
+# ResPinGuy - lanceur de l'interface graphique
+# Appelé par : respinguy -g   /   install -g   /   icône du bureau
 #----------------------------------------------------------------------------------------------
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin${PATH:+:$PATH}"
 
-RPG_GUI="/usr/bin/respinguy-g"
+RPG_GUI_DIR="${RPG_GUI_DIR:-/usr/share/respinguy-gui}"
+RPG_GUI_LOG="${RPG_GUI_LOG:-/tmp/respinguy-gui.log}"
 
-if [ -x "$RPG_GUI" ]; then
-    exec "$RPG_GUI" "$@"
-fi
+PYTHON=""
+for p in python3 python; do
+    command -v "$p" >/dev/null 2>&1 || continue
+    if "$p" -c 'import gi; gi.require_version("Gtk", "3.0"); from gi.repository import Gtk' >/dev/null 2>&1; then
+        PYTHON="$p"
+        break
+    fi
+done
 
-# Repli : si l'installateur graphique manque, proposer l'installateur texte.
-if [ "${1-}" = "--install" ] && [ -f /usr/share/ResPinGuy-File/respinguy-install ]; then
-    for term in x-terminal-emulator lxterminal xfce4-terminal gnome-terminal konsole xterm; do
-        command -v "$term" >/dev/null 2>&1 || continue
-        exec "$term" -e sudo bash /usr/share/ResPinGuy-File/respinguy-install
-    done
-fi
-
-msg="L'interface graphique ResPinGuy n'est pas installée.
-
-Réinstallez ResPinGuy depuis le dépôt :
-  sudo bash install
-
-Ou utilisez l'installateur texte :
-  sudo respinguy-install"
-
-if command -v zenity >/dev/null 2>&1; then
-    zenity --error --title="ResPinGuy" --text="$msg" 2>/dev/null
-elif command -v yad >/dev/null 2>&1; then
-    yad --error --title="ResPinGuy" --text="$msg" 2>/dev/null
-elif command -v xmessage >/dev/null 2>&1; then
-    xmessage -center "$msg" 2>/dev/null
-else
-    tmp=$(mktemp 2>/dev/null) || tmp=""
-    if [ -n "$tmp" ]; then
-        {
-            echo '#!/bin/bash'
-            printf 'cat <<"EOF"\n%s\nEOF\n' "$msg"
-            echo 'read -r -p "Appuyez sur Entrée pour fermer..." _'
-        } > "$tmp"
-        chmod +x "$tmp"
+if [ -z "$PYTHON" ]; then
+    # En mode installateur, on peut toujours proposer l'interface texte.
+    if [ "${1-}" = "--install" ] && [ -f /usr/share/ResPinGuy-File/respinguy-install ]; then
         for term in x-terminal-emulator lxterminal xfce4-terminal gnome-terminal konsole xterm; do
             command -v "$term" >/dev/null 2>&1 || continue
-            exec "$term" -e "$tmp"
+            exec "$term" -e sudo bash /usr/share/ResPinGuy-File/respinguy-install
         done
-        rm -f "$tmp"
     fi
-    printf '%s\n' "$msg" >&2
+
+    msg="L'interface graphique ResPinGuy n'est pas disponible.
+
+Installez GTK3/PyGObject :
+  sudo respinguy -dep
+
+Ou utilisez l'interface texte :
+  respinguy
+  install"
+
+    if command -v zenity >/dev/null 2>&1; then
+        zenity --error --title="ResPinGuy" --text="$msg" 2>/dev/null
+    elif command -v yad >/dev/null 2>&1; then
+        yad --error --title="ResPinGuy" --text="$msg" 2>/dev/null
+    elif command -v xmessage >/dev/null 2>&1; then
+        xmessage -center "$msg" 2>/dev/null
+    else
+        printf '%s\n' "$msg" >&2
+    fi
+    exit 1
 fi
-exit 1
+
+export PYTHONPATH="$RPG_GUI_DIR${PYTHONPATH:+:$PYTHONPATH}"
+if [ -t 1 ]; then
+    exec "$PYTHON" -m respinguy_gui.main "$@"
+fi
+exec "$PYTHON" -m respinguy_gui.main "$@" >> "$RPG_GUI_LOG" 2>&1

@@ -28,7 +28,9 @@ L_LIVE_ONLY_INSTALL="Mode live : seule l'installation est disponible.
 
 Lancez :
 
-  install"
+  install           (texte)
+  install -g        (graphique)
+  respinguy -g      (graphique)"
 L_INSTALL_WARN_B="L'assistant va installer le système sur un disque.
 
 Le disque choisi sera entièrement effacé.
@@ -131,7 +133,7 @@ L_LOAD_ERR_T="Configuration"
 L_LOAD_ERR_B="La configuration n'a pas pu être chargée.
 
 Le kernel n'a probablement pas été détecté.
-Lancez respinguy-app-dep puis vérifiez le kernel.
+Lancez respinguy -dep puis vérifiez le kernel.
 
 Ouvrir le fichier de configuration dans nano ?"
 
@@ -197,7 +199,7 @@ L_BUILD_ERR_T="Build impossible"
 L_BUILD_ERR_B="La configuration est incomplète.
 
 Vérifiez le kernel et le nom de l'image dans Configuration.
-Vous pouvez aussi lancer : respinguy-app-dep"
+Vous pouvez aussi lancer : respinguy -dep"
 L_BUILD_DEPS_T="Build"
 L_BUILD_DEPS_B="Des dépendances semblent manquantes.
 
@@ -241,7 +243,7 @@ L_DEPS_DONE="Installation terminée.
 Toutes les dépendances sont présentes."
 L_DEPS_BLOCK_MSG="Installez les dépendances puis relancez :
 
-  sudo respinguy-app-dep-force-install
+  sudo respinguy -dep
 
 Sans gestionnaire de paquets (LFS) :
 
@@ -308,21 +310,18 @@ L_HELP_BODY="ResPinGuy
 Créer une image ISO de son système Linux.
 
 INTERFACE
-  respinguy               Ce menu
-  respinguy --build       Build direct
-  respinguy --config      Configuration directe
-  respinguy --deps        Vérification des dépendances
-  respinguy-g             Interface graphique (GTK3)
+  respinguy               Menu texte (TUI)
+  respinguy -g, --gui     Interface graphique (GTK3)
+  respinguy -b, --build   Créer l'image ISO
+  respinguy -c, --config  Modifier la configuration
+  respinguy -dep, --deps  Vérifier/installer les dépendances
+  respinguy -up, --update Mettre à jour ResPinGuy
+  respinguy -rm, --remove Supprimer ResPinGuy
+  respinguy -h, --help    Afficher cette aide
 
-COMMANDES
-  respinguy-build         Créer l'image ISO
-  respinguy-config        Modifier la configuration
-  respinguy-app-dep       Vérifier les dépendances
-  respinguy-app-dep-force-install
-                          Installer les dépendances manquantes
-  respinguy-app-up        Mettre à jour ResPinGuy
-  respinguy-app-rm        Supprimer ResPinGuy
-  install                 Installer le système (live uniquement)
+LIVE
+  install                 Installer le système (texte)
+  install -g, --gui       Installer le système (graphique)
 
 FICHIERS
   /usr/share/ResPinGuy-File-Config/respinguy-config
@@ -341,4 +340,4 @@ ENVIRONNEMENT
 
 ResPinGuy Officiel [r]"
 
-L_USAGE="Usage : respinguy [--build|--config|--deps|--lang|--help]"
+L_USAGE="Usage : respinguy [-g|-b|-c|-dep|-up|-rm|-h|--help]"

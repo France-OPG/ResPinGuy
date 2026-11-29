@@ -1,31 +1,57 @@
 #!/bin/bash
+#----------------------------------------------------------------------------------------------
+# ResPinGuy - suppression
+# Appelé par : respinguy -rm
+#----------------------------------------------------------------------------------------------
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin${PATH:+:$PATH}"
+
 allow_only_root() {
-  if [ "0$UID" -ne 0 ]; then echo "Merci d'être en root pour lancer : $(basename $0)"; exit 1; fi
+    if [ "0$UID" -ne 0 ]; then
+        echo "Merci d'être en root pour lancer : $(basename "$0")"
+        exit 1
+    fi
 }
 allow_only_root
+
 clear
-read -p "Appuyez sur Entrée pour lancer la suppression de ResPinGuy..."
-rm -f /usr/bin/respinguy         && echo "... [1/10]"
-rm -f /usr/bin/respinguy-app-rm  && echo "... [2/10]"
-rm -f /usr/bin/respinguy-app-up  && echo "... [3/10]"
-rm -f /usr/bin/respinguy-app-dep && echo "... [4/10]"
-rm -f /usr/bin/respinguy-build   && echo "... [5/10]"
-rm -f /usr/bin/respinguy-config  && echo "... [6/10]"
-rm -f /usr/bin/respinguy-app-dep-force-install && echo "... [7/10]"
-rm -f /usr/local/bin/install && echo "... [8/10]"
-rm -f /usr/bin/rpg-install && echo "... [9/10]"
-rm -f /usr/bin/respinguy-g && echo "... [10/10]"
-rm -f /usr/bin/respinguy-install 2>/dev/null || true
+echo "Cette opération va supprimer ResPinGuy, ses commandes et ses fichiers."
+printf 'Continuer ? [o/N] '
+read -r answer
+case "$answer" in
+    o|O|y|Y|oui|Oui|OUI|yes|Yes|YES) ;;
+    *) echo "Suppression annulée."; exit 0 ;;
+esac
+
+clear
+echo "Suppression des commandes..."
+rm -f /usr/bin/respinguy && echo "... [1/2]"
+rm -f /usr/local/bin/install && echo "... [2/2]"
+
+# Anciennes commandes séparées (nettoyage).
+rm -f /usr/bin/respinguy-g \
+      /usr/bin/respinguy-install \
+      /usr/bin/respinguy-build \
+      /usr/bin/respinguy-config \
+      /usr/bin/respinguy-app-up \
+      /usr/bin/respinguy-app-dep \
+      /usr/bin/respinguy-app-dep-force-install \
+      /usr/bin/respinguy-app-rm \
+      /usr/bin/rpg-install 2>/dev/null || true
+
 echo "Les commandes sont supprimées."
-rm -rf /usr/share/ResPinGuy-File/        && echo "... [1/7]"
+
+echo "Suppression des fichiers..."
+rm -rf /usr/share/ResPinGuy-File/ && echo "... [1/7]"
 rm -rf /usr/share/ResPinGuy-File-Config/ && echo "... [2/7]"
-rm -rf /usr/share/respinguy-gui/          && echo "... [3/7]"
+rm -rf /usr/share/respinguy-gui/ && echo "... [3/7]"
 rm -f /usr/share/applications/respinguy-g.desktop /usr/share/applications/respinguy-install-g.desktop && echo "... [4/7]"
 rm -f /usr/share/icons/hicolor/scalable/apps/respinguy.svg && echo "... [5/7]"
-rm -rf /respinguy-build-dir/             && echo "... [6/7]"
+rm -rf /respinguy-build-dir/ && echo "... [6/7]"
 rm -f /tmp/respinguy-* 2>/dev/null || true
 echo "... [7/7]"
+
+command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database -q /usr/share/applications 2>/dev/null || true
+command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor 2>/dev/null || true
+
 echo "Les fichiers sont supprimés."
 echo "ResPinGuy n'est plus sur votre machine."
-read -p "Terminé. Appuyez sur Entrée pour quitter."
-clear

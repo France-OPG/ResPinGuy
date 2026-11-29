@@ -2,7 +2,7 @@
 Type=Application
 Name=Installer ResPinGuy
 Comment=Install the live system to a disk
-Exec=/bin/bash /usr/share/ResPinGuy-File/respinguy-gui-launch --install
+Exec=/usr/bin/respinguy -g --install
 Icon=respinguy
 Terminal=false
 Categories=System;

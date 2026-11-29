@@ -2,10 +2,12 @@
 #----------------------------------------------------------------------------------------------
 # ResPinGuy - commande « install »
 #
-# En live : lance l'installateur ResPinGuy.
+# En live :
+#   install            installe le système (interface texte)
+#   install -g         installe le système (interface graphique)
+#
 # Hors live : se comporte exactement comme la commande système install (coreutils).
 #----------------------------------------------------------------------------------------------
-
 export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin${PATH:+:$PATH}"
 
 RPG_LIVE=0
@@ -19,11 +21,26 @@ if [ "$RPG_LIVE" -ne 1 ]; then
     exec /bin/install "$@"
 fi
 
+# Interface graphique : sans sudo (la GUI élève uniquement l'installation).
+if [ "${1-}" = "-g" ] || [ "${1-}" = "--gui" ]; then
+    shift
+    if [ "0$UID" -eq 0 ]; then
+        echo "Lancez 'install -g' sans sudo (l'interface demandera les droits nécessaires)." >&2
+        exit 1
+    fi
+    if [ -z "${DISPLAY-}${WAYLAND_DISPLAY-}" ]; then
+        echo "Aucun environnement graphique détecté ; utilisez 'install' en texte." >&2
+        exit 1
+    fi
+    exec /usr/bin/respinguy -g --install "$@"
+fi
+
+# Installateur texte : demande les droits si nécessaire.
 if [ "0$UID" -ne 0 ]; then
     if command -v sudo >/dev/null 2>&1; then
         exec sudo bash /usr/share/ResPinGuy-File/respinguy-install "$@"
     fi
-    echo "Merci d'être en root pour lancer l'installation."
+    echo "Merci d'être en root pour lancer l'installation." >&2
     exit 1
 fi
 

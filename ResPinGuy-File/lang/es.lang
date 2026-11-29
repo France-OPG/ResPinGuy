@@ -27,7 +27,9 @@ L_LIVE_ONLY_INSTALL="Modo live: solo el instalador está disponible.
 
 Ejecuta:
 
-  install"
+  install           (texto)
+  install -g        (gráfico)
+  respinguy -g      (gráfico)"
 L_INSTALL_WARN_B="El asistente instalará el sistema en un disco.
 
 El disco elegido se borrará por completo.
@@ -130,7 +132,7 @@ L_LOAD_ERR_T="Configuración"
 L_LOAD_ERR_B="No se pudo cargar la configuración.
 
 Probablemente no se detectó el kernel.
-Ejecuta respinguy-app-dep y comprueba el kernel.
+Ejecuta respinguy -dep y comprueba el kernel.
 
 ¿Abrir el archivo de configuración en nano?"
 
@@ -196,7 +198,7 @@ L_BUILD_ERR_T="No se puede compilar"
 L_BUILD_ERR_B="La configuración está incompleta.
 
 Comprueba el kernel y el nombre de la imagen en Configuración.
-También puedes ejecutar: respinguy-app-dep"
+También puedes ejecutar: respinguy -dep"
 L_BUILD_DEPS_T="Compilación"
 L_BUILD_DEPS_B="Parecen faltar dependencias.
 
@@ -240,7 +242,7 @@ L_DEPS_DONE="Instalación terminada.
 Todas las dependencias están presentes."
 L_DEPS_BLOCK_MSG="Instala las dependencias y vuelve a ejecutar:
 
-  sudo respinguy-app-dep-force-install
+  sudo respinguy -dep
 
 Sin gestor de paquetes (LFS):
 
@@ -307,21 +309,18 @@ L_HELP_BODY="ResPinGuy
 Crear una imagen ISO de tu sistema Linux.
 
 INTERFAZ
-  respinguy               Este menú
-  respinguy --build       Compilación directa
-  respinguy --config      Configuración directa
-  respinguy --deps        Comprobación de dependencias
-  respinguy-g             Interfaz gráfica (GTK3)
+  respinguy               Menú de texto (TUI)
+  respinguy -g, --gui     Interfaz gráfica (GTK3)
+  respinguy -b, --build   Crear la imagen ISO
+  respinguy -c, --config  Editar la configuración
+  respinguy -dep, --deps  Comprobar/instalar dependencias
+  respinguy -up, --update Actualizar ResPinGuy
+  respinguy -rm, --remove Eliminar ResPinGuy
+  respinguy -h, --help    Mostrar esta ayuda
 
-COMANDOS
-  respinguy-build         Crear la imagen ISO
-  respinguy-config        Editar la configuración
-  respinguy-app-dep       Comprobar dependencias
-  respinguy-app-dep-force-install
-                          Instalar dependencias faltantes
-  respinguy-app-up        Actualizar ResPinGuy
-  respinguy-app-rm        Eliminar ResPinGuy
-  install                 Instalar el sistema (solo live)
+LIVE
+  install                 Instalar el sistema (texto)
+  install -g, --gui       Instalar el sistema (gráfico)
 
 ARCHIVOS
   /usr/share/ResPinGuy-File-Config/respinguy-config
@@ -340,4 +339,4 @@ ENTORNO
 
 ResPinGuy Oficial [r]"
 
-L_USAGE="Uso: respinguy [--build|--config|--deps|--lang|--help]"
+L_USAGE="Uso: respinguy [-g|-b|-c|-dep|-up|-rm|-h|--help]"

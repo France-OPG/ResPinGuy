@@ -65,9 +65,18 @@ place_icon() {
     echo "Lanceur placé : $dst"
 }
 
+# Compatibilité : les anciennes icônes pointant vers respinguy-g sont corrigées.
+for f in "$desktop_dir"/*.desktop; do
+    [ -f "$f" ] || continue
+    if grep -q '/usr/bin/respinguy-g' "$f" 2>/dev/null; then
+        sed -i 's|/usr/bin/respinguy-g|/usr/bin/respinguy -g|g' "$f" 2>/dev/null || true
+        echo "Icône mise à jour : $f"
+    fi
+done
+
 # Ancienne icône principale créée par erreur : on la retire (pas l'icône manuelle).
 old_main="$desktop_dir/ResPinGuy.desktop"
-if [ -f "$old_main" ] && grep -qE 'respinguy-gui-launch|Exec=/usr/bin/respinguy-g' "$old_main" 2>/dev/null; then
+if [ -f "$old_main" ] && grep -qE 'respinguy-gui-launch|Exec=/usr/bin/respinguy-g|Exec=/usr/bin/respinguy -g' "$old_main" 2>/dev/null; then
     rm -f "$old_main" 2>/dev/null || true
     echo "Ancienne icône principale retirée : $old_main"
 fi

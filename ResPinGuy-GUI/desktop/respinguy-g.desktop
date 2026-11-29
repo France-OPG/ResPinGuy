@@ -2,7 +2,7 @@
 Type=Application
 Name=ResPinGuy
 Comment=Create a Linux ISO image
-Exec=/bin/bash /usr/share/ResPinGuy-File/respinguy-gui-launch
+Exec=/usr/bin/respinguy -g
 Icon=respinguy
 Terminal=false
 Categories=System;Utility;

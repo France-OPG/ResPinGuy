@@ -27,7 +27,9 @@ L_LIVE_ONLY_INSTALL="Live mode: only the installer is available.
 
 Run:
 
-  install"
+  install           (text)
+  install -g        (graphical)
+  respinguy -g      (graphical)"
 L_INSTALL_WARN_B="The assistant will install the system to a disk.
 
 The selected disk will be completely erased.
@@ -130,7 +132,7 @@ L_LOAD_ERR_T="Configuration"
 L_LOAD_ERR_B="The configuration could not be loaded.
 
 The kernel was probably not detected.
-Run respinguy-app-dep and check the kernel.
+Run respinguy -dep and check the kernel.
 
 Open the configuration file in nano?"
 
@@ -196,7 +198,7 @@ L_BUILD_ERR_T="Cannot build"
 L_BUILD_ERR_B="The configuration is incomplete.
 
 Check the kernel and image name in Configuration.
-You can also run: respinguy-app-dep"
+You can also run: respinguy -dep"
 L_BUILD_DEPS_T="Build"
 L_BUILD_DEPS_B="Some dependencies seem to be missing.
 
@@ -240,7 +242,7 @@ L_DEPS_DONE="Installation finished.
 All dependencies are present."
 L_DEPS_BLOCK_MSG="Install the dependencies, then run again:
 
-  sudo respinguy-app-dep-force-install
+  sudo respinguy -dep
 
 Without a package manager (LFS):
 
@@ -307,21 +309,18 @@ L_HELP_BODY="ResPinGuy
 Create an ISO image of your Linux system.
 
 INTERFACE
-  respinguy               This menu
-  respinguy --build       Direct build
-  respinguy --config      Direct configuration
-  respinguy --deps        Dependency check
-  respinguy-g             Graphical interface (GTK3)
+  respinguy               Text menu (TUI)
+  respinguy -g, --gui     Graphical interface (GTK3)
+  respinguy -b, --build   Create the ISO image
+  respinguy -c, --config  Edit the configuration
+  respinguy -dep, --deps  Check/install dependencies
+  respinguy -up, --update Update ResPinGuy
+  respinguy -rm, --remove Remove ResPinGuy
+  respinguy -h, --help    Show this help
 
-COMMANDS
-  respinguy-build         Create the ISO image
-  respinguy-config        Edit the configuration
-  respinguy-app-dep       Check dependencies
-  respinguy-app-dep-force-install
-                          Install missing dependencies
-  respinguy-app-up        Update ResPinGuy
-  respinguy-app-rm        Remove ResPinGuy
-  install                 Install the system (live only)
+LIVE
+  install                 Install the system (text)
+  install -g, --gui       Install the system (graphical)
 
 FILES
   /usr/share/ResPinGuy-File-Config/respinguy-config
@@ -340,4 +339,4 @@ ENVIRONMENT
 
 ResPinGuy Official [r]"
 
-L_USAGE="Usage: respinguy [--build|--config|--deps|--lang|--help]"
+L_USAGE="Usage: respinguy [-g|-b|-c|-dep|-up|-rm|-h|--help]"

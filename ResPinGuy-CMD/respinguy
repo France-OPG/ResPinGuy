@@ -1,12 +1,172 @@
 #!/bin/bash
-if grep -qE '(^| )root=live:|(^| )rd\.live\.image' /proc/cmdline 2>/dev/null; then
-    echo "Mode live : seule l'installation est disponible. Lancez : install"
+#----------------------------------------------------------------------------------------------
+# ResPinGuy - commande unique
+#
+#   respinguy                 menu texte (TUI)
+#   respinguy -g, --gui       interface graphique
+#   respinguy -b, --build     créer l'image ISO
+#   respinguy -c, --config    configuration
+#   respinguy -dep, --deps    vérifier/installer les dépendances
+#   respinguy -up, --update   mettre à jour ResPinGuy
+#   respinguy -rm, --remove   supprimer ResPinGuy
+#   respinguy -h, --help      aide
+#   respinguy -V, --version   version
+#----------------------------------------------------------------------------------------------
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin${PATH:+:$PATH}"
+
+RPG_FILE_DIR="/usr/share/ResPinGuy-File"
+RPG_CONF_DIR="/usr/share/ResPinGuy-File-Config"
+RPG_LANG_DIR="$RPG_FILE_DIR/lang"
+
+rpg_live() {
+    grep -qE '(^| )root=live:|(^| )rd\.live\.image' /proc/cmdline 2>/dev/null && return 0
+    [ -f /run/initramfs/live/LiveOS/squashfs.img ] && return 0
+    return 1
+}
+
+rpg_version() {
+    local v
+    v=$(cat "$RPG_FILE_DIR/VERSION" 2>/dev/null | head -n1)
+    [ -n "$v" ] || v="0.46"
+    printf 'ResPinGuy %s\n' "$v"
+}
+
+rpg_help() {
+    local lang="${RPG_LANG-}"
+    if [ -z "$lang" ] && [ -f "$RPG_CONF_DIR/respinguy-config.local" ]; then
+        lang=$(sed -n 's/^RPG_LANG=//p' "$RPG_CONF_DIR/respinguy-config.local" 2>/dev/null | tail -n1 | tr -d "\"'")
+    fi
+    case "$lang" in fr|en|es|de|pt) ;; *) lang="fr" ;; esac
+    [ -f "$RPG_LANG_DIR/fr.lang" ] && . "$RPG_LANG_DIR/fr.lang"
+    if [ "$lang" != "fr" ] && [ -f "$RPG_LANG_DIR/$lang.lang" ]; then
+        . "$RPG_LANG_DIR/$lang.lang"
+    fi
+    if [ -n "${L_HELP_BODY-}" ]; then
+        printf '%s\n' "$L_HELP_BODY"
+    else
+        cat <<'EOF'
+ResPinGuy
+
+  respinguy                 Menu texte (TUI)
+  respinguy -g, --gui       Interface graphique
+  respinguy -b, --build     Créer l'image ISO
+  respinguy -c, --config    Configuration
+  respinguy -dep, --deps    Vérifier/installer les dépendances
+  respinguy -up, --update   Mettre à jour
+  respinguy -rm, --remove   Supprimer
+  respinguy -h, --help      Aide
+  respinguy -V, --version   Version
+
+LIVE
+  install                   Installer le système (texte)
+  install -g, --gui         Installer le système (graphique)
+EOF
+    fi
+}
+
+rpg_need_root() {
+    if [ "0$UID" -eq 0 ]; then
+        return 0
+    fi
+    if command -v sudo >/dev/null 2>&1; then
+        return 0
+    fi
+    echo "Merci d'être en root, ou installez sudo, pour lancer cette action." >&2
+    exit 1
+}
+
+rpg_root_run() {
+    rpg_need_root
+    local script="$1"
+    shift
+    if [ "0$UID" -eq 0 ]; then
+        exec bash "$script" "$@"
+    fi
+    exec sudo bash "$script" "$@"
+}
+
+rpg_root_bash() {
+    rpg_need_root
+    if [ "0$UID" -eq 0 ]; then
+        bash "$@"
+    else
+        sudo bash "$@"
+    fi
+}
+
+# GUI : jamais en root (la GUI élève uniquement les actions nécessaires).
+case "${1-}" in
+    -g|--gui)
+        shift
+        if [ "0$UID" -eq 0 ]; then
+            echo "Lancez 'respinguy -g' sans sudo." >&2
+            exit 1
+        fi
+        if [ -z "${DISPLAY-}${WAYLAND_DISPLAY-}" ]; then
+            echo "Aucun environnement graphique détecté (DISPLAY/WAYLAND_DISPLAY)." >&2
+            exit 1
+        fi
+        if [ ! -f "$RPG_FILE_DIR/respinguy-gui-launch" ]; then
+            echo "Lanceur graphique introuvable : $RPG_FILE_DIR/respinguy-gui-launch" >&2
+            exit 1
+        fi
+        exec bash "$RPG_FILE_DIR/respinguy-gui-launch" "$@"
+        ;;
+esac
+
+case "${1-}" in
+    -h|--help)
+        rpg_help
+        exit 0
+        ;;
+    -V|--version)
+        rpg_version
+        exit 0
+        ;;
+esac
+
+# En live, seules les commandes d'installation sont autorisées.
+if rpg_live; then
+    echo "Mode live : seule l'installation est disponible." >&2
+    echo "" >&2
+    echo "  install            installer le système (texte)" >&2
+    echo "  install -g         installer le système (graphique)" >&2
+    echo "  respinguy -g       installateur graphique" >&2
+    echo "" >&2
+    echo "Après installation, toutes les commandes ResPinGuy seront disponibles." >&2
     exit 1
 fi
-if [ "0$UID" -ne 0 ]; then
-    if command -v sudo >/dev/null 2>&1; then
-        exec sudo bash /usr/share/ResPinGuy-File/respinguy "$@"
-    fi
-    echo "Merci d'être en root pour lancer : $(basename "$0")"; exit 1
-fi
-exec bash /usr/share/ResPinGuy-File/respinguy "$@"
+
+case "${1-}" in
+    "")
+        rpg_root_run "$RPG_FILE_DIR/respinguy"
+        ;;
+    -b|-build|--build)
+        rpg_root_run "$RPG_FILE_DIR/respinguy-build"
+        ;;
+    -c|-config|--config)
+        rpg_root_run "$RPG_FILE_DIR/respinguy" --config
+        ;;
+    -dep|--dep|--deps)
+        echo "Vérification et installation des dépendances..."
+        rpg_root_bash "$RPG_FILE_DIR/respinguy-app-dep-force-install" || true
+        echo ""
+        rpg_root_bash "$RPG_FILE_DIR/respinguy-app-dep" || exit 1
+        echo "Dépendances OK."
+        ;;
+    -up|--up|--update)
+        rpg_root_run "$RPG_FILE_DIR/respinguy-app-up"
+        ;;
+    -rm|--rm|--remove)
+        rpg_root_run "$RPG_FILE_DIR/respinguy-app-rm"
+        ;;
+    -lang|--lang)
+        rpg_root_run "$RPG_FILE_DIR/respinguy" --lang
+        ;;
+    *)
+        echo "Option inconnue : $1" >&2
+        echo "" >&2
+        rpg_help >&2
+        exit 2
+        ;;
+esac

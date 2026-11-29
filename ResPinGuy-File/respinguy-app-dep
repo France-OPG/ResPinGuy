@@ -82,6 +82,6 @@ if [ $ERRORS -eq 0 ]; then
   echo "Toutes les dépendances sont installées."; exit 0
 else
   echo "$ERRORS dépendance(s) manquante(s)."
-  echo "Utilisez : /usr/share/ResPinGuy-File/respinguy-app-dep-force-install"
+  echo "Utilisez : respinguy -dep"
   exit 1
 fi

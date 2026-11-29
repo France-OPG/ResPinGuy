@@ -4,6 +4,23 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.46] - 2026-11-29
+
+### Modifié
+- Commandes unifiées autour de `respinguy` :
+  - `respinguy` : menu texte ;
+  - `respinguy -g` : interface graphique ;
+  - `respinguy -b` : créer l'image ISO ;
+  - `respinguy -c` : configuration ;
+  - `respinguy -dep` : vérifier/installer les dépendances ;
+  - `respinguy -up` : mise à jour ;
+  - `respinguy -rm` : suppression ;
+  - `respinguy -h` / `-V` : aide / version.
+- En live : `install` (texte) et `install -g` (graphique).
+- Suppression des commandes séparées `respinguy-g`, `respinguy-config`,
+  `respinguy-build`, `respinguy-app-up`, `respinguy-app-dep`,
+  `respinguy-app-dep-force-install`, `respinguy-app-rm`, `rpg-install`.
+
 ## [0.45] - 2026-11-26
 
 ### Corrigé

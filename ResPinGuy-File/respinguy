@@ -21,7 +21,7 @@ RPG_LANG_DIR="$RPG_FILE_DIR/lang"
 RPG_LANG="${RPG_LANG-}"
 RPG_BACKTITLE="ResPinGuy"
 RPG_VERSION=$(cat "$RPG_FILE_DIR/VERSION" 2>/dev/null | head -n1)
-[ -n "$RPG_VERSION" ] || RPG_VERSION="0.45"
+[ -n "$RPG_VERSION" ] || RPG_VERSION="0.46"
 
 # Palette officielle
 RPG_HEX_NAVY="#1d2f52"
@@ -1316,6 +1316,9 @@ case "${1-}" in
     --help|-h)
         action_help
         exit 0 ;;
+    --version|-V)
+        printf 'ResPinGuy %s\n' "$RPG_VERSION"
+        exit 0 ;;
 esac
 
 # En live, seule l'installation est autorisee
@@ -1361,11 +1364,11 @@ rpg_deps_state
 rpg_load_effective
 
 case "${1-}" in
-    --build)  action_build ;;
-    --config) action_config ;;
-    --deps)   action_deps ;;
-    --lang)   action_language ;;
-    "") main_menu ;;
+    -b|-build|--build)   action_build ;;
+    -c|-config|--config) action_config ;;
+    -dep|--dep|--deps)   action_deps ;;
+    -lang|--lang)        action_language ;;
+    "")                  main_menu ;;
     *)
         echo "$L_USAGE"
         exit 2 ;;

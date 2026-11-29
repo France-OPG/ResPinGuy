@@ -60,8 +60,9 @@ Ou lancez un vrai shell root (`su -`) plutôt que `su`.
   progression (l'installation tourne en arrière-plan) et journal en cas d'erreur.
 - Les commandes demandent automatiquement le mot de passe sudo si l'utilisateur
   est sudoers (plus besoin de lancer un shell root).
-- En mode live, `respinguy` refuse de démarrer : seule l'installation est
-  disponible via `install` (ou `rpg-install`).
+- En mode live, `respinguy` sans option affiche seulement les commandes
+  d'installation : `install` (texte), `install -g` (graphique) ou
+  `respinguy -g`.
 - Le live démarre sans mot de passe : autologin du compte principal, mot de
   passe vide et `sudo` sans mot de passe. Ces réglages ne concernent que le
   live ; le `/etc` d'origine est restauré sur le disque installé.
@@ -183,7 +184,7 @@ Limites physiques :
 
 ### Interface graphique
 
-`respinguy-g` est l'interface graphique (GTK3 + Python/PyGObject) :
+`respinguy -g` est l'interface graphique (GTK3 + Python/PyGObject) :
 
 - sur un système installé : configuration et création de l'ISO ;
 - en live : installateur graphique uniquement (comme la TUI) ;
@@ -206,10 +207,10 @@ Dépendances : `python3-gi` et `gir1.2-gtk-3.0` (Debian/Ubuntu),
 
 ### Installateur (live uniquement)
 
-Depuis le live, la commande `install` (ou l'entrée « Installer sur le
-disque » de l'interface) installe le système sur un disque. Hors live,
-`install` reste la commande système standard (coreutils) : le détournement
-n'agit qu'en mode live.
+Depuis le live, `install` lance l'installateur texte et `install -g`
+l'installateur graphique (ou l'icône « Installer ResPinGuy » du bureau).
+Hors live, `install` reste la commande système standard (coreutils) : le
+détournement n'agit qu'en mode live.
 
 - Lancement uniquement si le système a démarré en live (`root=live:` / `rd.live.image`).
 - Prérequis obligatoires : `parted`, `unsquashfs`, `mkfs.ext4`, `blkid`, `tar`,
@@ -229,74 +230,29 @@ L'ISO doit être reconstruite avec cette version : l'archive `/etc` et le script
 d'installation sont ajoutés au build.
 
 
-### (Version sudo) Liste des commandes avec leurs fonction :
+### Commandes
 
-Liste des commandes avec leurs fonction :
-```bash
-sudo respinguy
-```
-Interface graphique :
-```bash
-respinguy-g
-```
-Modifier la configuration :
-```bash
-sudo respinguy-config
-```
-Lancer la création d'une image ISO :
-```bash
-sudo respinguy-build
-```
-Mettre a jour respinguy :
-```bash
-sudo respinguy-app-up
-```
-Vérifier les dépendances :
-```bash
-sudo respinguy-app-dep
-```
-Supprimer respinguy :
-```bash
-sudo respinguy-app-rm
-```
-Installer le système (live uniquement) :
-```bash
-sudo install
-```
+Toutes les actions passent par `respinguy`. La commande demande automatiquement
+`sudo` si nécessaire.
 
-### (Version root) Liste des commandes avec leurs fonction :
+| Commande | Rôle |
+|---|---|
+| `respinguy` | Menu texte (TUI) |
+| `respinguy -g` | Interface graphique |
+| `respinguy -b` | Créer l'image ISO |
+| `respinguy -c` | Modifier la configuration |
+| `respinguy -dep` | Vérifier et installer les dépendances |
+| `respinguy -up` | Mettre à jour ResPinGuy |
+| `respinguy -rm` | Supprimer ResPinGuy |
+| `respinguy -h` | Aide |
+| `respinguy -V` | Version |
+| `install` | Installer le système (live, texte) |
+| `install -g` | Installer le système (live, graphique) |
 
-Liste des commandes avec leurs fonction :
-```bash
-respinguy
-```
-Interface graphique :
-```bash
-respinguy-g
-```
-Modifier la configuration :
-```bash
-respinguy-config
-```
-Lancer la création d'une image ISO :
-```bash
-respinguy-build
-```
-Mettre a jour respinguy :
-```bash
-respinguy-app-up
-```
-Vérifier les dépendances :
-```bash
-respinguy-app-dep
-```
-Supprimer respinguy :
-```bash
-respinguy-app-rm
-```
-Installer le système (live uniquement) :
-```bash
-install
-```
+Les options longues sont aussi disponibles : `--gui`, `--build`, `--config`,
+`--deps`, `--update`, `--remove`, `--help`.
+
+En live, `respinguy` sans `-g` affiche uniquement les commandes d'installation ;
+`respinguy -g` ouvre l'installateur graphique.
 
 &copy; 2023 [ResPinGuy](https://respinguy.tk)

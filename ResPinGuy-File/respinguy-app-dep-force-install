@@ -239,6 +239,6 @@ fi
 echo "---"
 echo "$FIXED dépendance(s) installée(s)."
 [ $FAILED -gt 0 ] && echo "$FAILED dépendance(s) en échec. Installez-les manuellement."
-echo "Relancez : respinguy-app-dep pour vérifier."
+echo "Relancez : respinguy -dep pour vérifier."
 echo "---"
 [ $FAILED -eq 0 ] || exit 1
