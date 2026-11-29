@@ -237,7 +237,7 @@ Toutes les actions passent par `respinguy`. La commande demande automatiquement
 | `respinguy -up` | Mettre à jour ResPinGuy |
 | `respinguy -rm` | Supprimer ResPinGuy |
 | `respinguy -h` | Aide |
-| `respinguy -V` | Version |
+| `respinguy -v, -V` | Version |
 | `install` | Installer le système (live, texte) |
 | `install -g` | Installer le système (live, graphique) |
 

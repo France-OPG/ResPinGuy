@@ -315,6 +315,7 @@ OBERFLÄCHE
   respinguy -up, --update ResPinGuy aktualisieren
   respinguy -rm, --remove ResPinGuy entfernen
   respinguy -h, --help    Diese Hilfe anzeigen
+  respinguy -v, -V, --version  Version
 
 LIVE
   install                 System installieren (Text)
@@ -337,4 +338,4 @@ UMGEBUNG
 
 ResPinGuy Offiziell [r]"
 
-L_USAGE="Verwendung: respinguy [-g|-dep|-up|-rm|-h|--help]"
+L_USAGE="Verwendung: respinguy [-g|-dep|-up|-rm|-h|-v]"

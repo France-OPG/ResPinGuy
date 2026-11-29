@@ -315,6 +315,7 @@ INTERFAZ
   respinguy -up, --update Actualizar ResPinGuy
   respinguy -rm, --remove Eliminar ResPinGuy
   respinguy -h, --help    Mostrar esta ayuda
+  respinguy -v, -V, --version  Versión
 
 LIVE
   install                 Instalar el sistema (texto)
@@ -337,4 +338,4 @@ ENTORNO
 
 ResPinGuy Oficial [r]"
 
-L_USAGE="Uso: respinguy [-g|-dep|-up|-rm|-h|--help]"
+L_USAGE="Uso: respinguy [-g|-dep|-up|-rm|-h|-v]"

@@ -48,7 +48,7 @@ automatiquement `sudo` si nécessaire.
 | `respinguy -up` | Mettre à jour ResPinGuy |
 | `respinguy -rm` | Supprimer ResPinGuy |
 | `respinguy -h` | Aide |
-| `respinguy -V` | Version |
+| `respinguy -v, -V` | Version |
 
 Les options longues sont aussi disponibles : `--gui`, `--deps`, `--update`,
 `--remove`, `--help`.

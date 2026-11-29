@@ -77,7 +77,6 @@ if [ -r /etc/os-release ]; then
     . /etc/os-release
     echo "Distribution : ${PRETTY_NAME:-${NAME:-inconnue}}"
 fi
-echo "Vérification des dépendances..."
 deps_out=$(bash /usr/share/ResPinGuy-File/respinguy-app-dep 2>&1)
 deps_rc=$?
 printf '%s\n' "$deps_out"
@@ -91,7 +90,6 @@ if [ "$deps_rc" -ne 0 ] || printf '%s' "$deps_out" | grep -q 'OPTIONNEL'; then
         bash /usr/share/ResPinGuy-File/respinguy-deps-source || true
     fi
     echo ""
-    echo "Vérification des dépendances..."
     if ! bash /usr/share/ResPinGuy-File/respinguy-app-dep; then
         echo ""
         echo "[ERREUR] Dépendances manquantes."

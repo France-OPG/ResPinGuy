@@ -4,6 +4,13 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.50] - 2026-11-29
+
+### Corrigé
+- `respinguy -dep` n'affiche plus deux fois « Vérification des dépendances... ».
+- `respinguy -v` est accepté comme `-V` / `--version`.
+- `install` ne double plus non plus la ligne de vérification.
+
 ## [0.49] - 2026-11-29
 
 ### Corrigé
