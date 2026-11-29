@@ -27,7 +27,7 @@ rpg_live() {
 rpg_version() {
     local v
     v=$(cat "$RPG_FILE_DIR/VERSION" 2>/dev/null | head -n1)
-    [ -n "$v" ] || v="0.48"
+    [ -n "$v" ] || v="0.49"
     printf 'ResPinGuy %s\n' "$v"
 }
 
@@ -187,11 +187,26 @@ case "${1-}" in
         rpg_root_run "$RPG_FILE_DIR/respinguy"
         ;;
     -dep|--dep|--deps)
-        echo "Vérification et installation des dépendances..."
+        tmp=$(mktemp 2>/dev/null) || tmp="/tmp/respinguy-deps.$$"
+        echo "Vérification des dépendances..."
+        rpg_root_bash "$RPG_FILE_DIR/respinguy-app-dep" | tee "$tmp"
+        rc=${PIPESTATUS[0]}
+        if [ "$rc" -eq 0 ] && ! grep -q 'OPTIONNEL' "$tmp" 2>/dev/null; then
+            rm -f "$tmp"
+            exit 0
+        fi
+        rm -f "$tmp"
+        echo ""
+        echo "Installation des dépendances manquantes..."
         rpg_root_bash "$RPG_FILE_DIR/respinguy-app-dep-force-install" || true
         echo ""
-        rpg_root_bash "$RPG_FILE_DIR/respinguy-app-dep" || exit 1
-        echo "Dépendances OK."
+        echo "Vérification des dépendances..."
+        if rpg_root_bash "$RPG_FILE_DIR/respinguy-app-dep"; then
+            echo "Dépendances OK."
+        else
+            echo "Certaines dépendances sont encore manquantes." >&2
+            exit 1
+        fi
         ;;
     -up|--up|--update)
         rpg_root_run "$RPG_FILE_DIR/respinguy-app-up"

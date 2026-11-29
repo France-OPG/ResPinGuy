@@ -4,6 +4,15 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.49] - 2026-11-29
+
+### Corrigé
+- `respinguy -dep` vérifie d'abord les dépendances et n'installe que si
+  nécessaire : plus de « 0 dépendance(s) installée(s) » quand tout est déjà OK.
+- `respinguy-app-dep-force-install` affiche « Aucune dépendance à installer. »
+  au lieu de « 0 dépendance(s) installée(s) » et ne demande plus de relancer.
+- `install` vérifie les dépendances avant de lancer l'installation forcée.
+
 ## [0.48] - 2026-11-29
 
 ### Corrigé

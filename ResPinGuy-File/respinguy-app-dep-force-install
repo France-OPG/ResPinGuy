@@ -237,8 +237,12 @@ fi
 
 #_____________________________________________________________________________________________
 echo "---"
-echo "$FIXED dépendance(s) installée(s)."
+if [ "$FIXED" -eq 0 ]; then
+    echo "Aucune dépendance à installer."
+else
+    echo "$FIXED dépendance(s) installée(s)."
+fi
 [ $FAILED -gt 0 ] && echo "$FAILED dépendance(s) en échec. Installez-les manuellement."
-echo "Relancez : respinguy -dep pour vérifier."
+echo "Terminé."
 echo "---"
 [ $FAILED -eq 0 ] || exit 1

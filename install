@@ -77,29 +77,35 @@ if [ -r /etc/os-release ]; then
     . /etc/os-release
     echo "Distribution : ${PRETTY_NAME:-${NAME:-inconnue}}"
 fi
-echo "Installation des dépendances (détection automatique)..."
-if ! bash /usr/share/ResPinGuy-File/respinguy-app-dep-force-install; then
+echo "Vérification des dépendances..."
+deps_out=$(bash /usr/share/ResPinGuy-File/respinguy-app-dep 2>&1)
+deps_rc=$?
+printf '%s\n' "$deps_out"
+if [ "$deps_rc" -ne 0 ] || printf '%s' "$deps_out" | grep -q 'OPTIONNEL'; then
     echo ""
-    echo "[ATTENTION] Aucun gestionnaire de paquets utilisable."
-    echo "Tentative de compilation depuis les sources (LFS / distribution indépendante)..."
-    bash /usr/share/ResPinGuy-File/respinguy-deps-source || true
+    echo "Installation des dépendances manquantes..."
+    if ! bash /usr/share/ResPinGuy-File/respinguy-app-dep-force-install; then
+        echo ""
+        echo "[ATTENTION] Aucun gestionnaire de paquets utilisable."
+        echo "Tentative de compilation depuis les sources (LFS / distribution indépendante)..."
+        bash /usr/share/ResPinGuy-File/respinguy-deps-source || true
+    fi
+    echo ""
+    echo "Vérification des dépendances..."
+    if ! bash /usr/share/ResPinGuy-File/respinguy-app-dep; then
+        echo ""
+        echo "[ERREUR] Dépendances manquantes."
+        echo "Lancez : respinguy -dep"
+        exit 1
+    fi
 fi
 
+echo "---"
+echo "ResPinGuy $(cat /usr/share/ResPinGuy-File/VERSION 2>/dev/null | head -n1) est prêt."
 echo ""
-echo "Vérification des dépendances..."
-if bash /usr/share/ResPinGuy-File/respinguy-app-dep; then
-    echo "---"
-    echo "ResPinGuy $(cat /usr/share/ResPinGuy-File/VERSION 2>/dev/null | head -n1) est prêt."
-    echo ""
-    echo "  respinguy            menu texte"
-    echo "  respinguy -g         interface graphique"
-    echo "  respinguy -h         aide"
-    echo ""
-    echo "En live : install (texte) ou install -g (graphique)."
-    echo "---"
-else
-    echo ""
-    echo "[ERREUR] Dépendances manquantes."
-    echo "Lancez : respinguy -dep"
-    exit 1
-fi
+echo "  respinguy            menu texte"
+echo "  respinguy -g         interface graphique"
+echo "  respinguy -h         aide"
+echo ""
+echo "En live : install (texte) ou install -g (graphique)."
+echo "---"
