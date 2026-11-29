@@ -4,6 +4,14 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.48] - 2026-11-29
+
+### Corrigé
+- `respinguy -g` fonctionne aussi quand on est connecté en root : la GUI est
+  relancée avec l'utilisateur de la session graphique (`SUDO_USER`, `loginctl`
+  ou `who`), sinon en root avec un avertissement.
+- `install -g` suit le même chemin.
+
 ## [0.47] - 2026-11-29
 
 ### Modifié

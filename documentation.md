@@ -185,6 +185,9 @@ Limites physiques :
 Les actions privilégiées utilisent `sudo` (live, sans mot de passe) ou `pkexec`
 (système installé, avec l'agent PolicyKit du bureau).
 
+Si vous êtes connecté en root, `respinguy -g` relance la GUI avec l'utilisateur
+de la session graphique (`SUDO_USER`, `loginctl` ou `who`).
+
 Pour que l'interface graphique soit présente dans le live, installez les
 dépendances GTK3/PyGObject sur la machine source avant de construire l'ISO
 (`install` le fait automatiquement si un bureau est détecté).

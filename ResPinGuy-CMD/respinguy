@@ -27,7 +27,7 @@ rpg_live() {
 rpg_version() {
     local v
     v=$(cat "$RPG_FILE_DIR/VERSION" 2>/dev/null | head -n1)
-    [ -n "$v" ] || v="0.47"
+    [ -n "$v" ] || v="0.48"
     printf 'ResPinGuy %s\n' "$v"
 }
 
@@ -92,23 +92,70 @@ rpg_root_bash() {
     fi
 }
 
-# GUI : jamais en root (la GUI élève uniquement les actions nécessaires).
-case "${1-}" in
-    -g|--gui)
-        shift
-        if [ "0$UID" -eq 0 ]; then
-            echo "Lancez 'respinguy -g' sans sudo." >&2
-            exit 1
-        fi
+# GUI : lance l'interface avec l'utilisateur graphique de la session.
+# - utilisateur normal : directement ;
+# - root : via l'utilisateur de la session (SUDO_USER, loginctl, who) ;
+# - root sans session utilisateur : en root, avec un avertissement.
+rpg_gui() {
+    local target="${SUDO_USER-}"
+    local home uid xauth display
+    local -a envs
+
+    if [ "0$UID" -ne 0 ]; then
         if [ -z "${DISPLAY-}${WAYLAND_DISPLAY-}" ]; then
             echo "Aucun environnement graphique détecté (DISPLAY/WAYLAND_DISPLAY)." >&2
             exit 1
         fi
+        exec bash "$RPG_FILE_DIR/respinguy-gui-launch" "$@"
+    fi
+
+    if [ -z "$target" ] || [ "$target" = "root" ]; then
+        target=$(loginctl list-sessions --no-legend 2>/dev/null \
+            | awk '{print $3}' | grep -v '^root$' | head -n1)
+    fi
+    if [ -z "$target" ]; then
+        target=$(who 2>/dev/null | awk '$1 != "root" {print $1; exit}')
+    fi
+
+    if [ -n "$target" ] && [ "$target" != "root" ] && command -v sudo >/dev/null 2>&1; then
+        home=$(getent passwd "$target" 2>/dev/null | cut -d: -f6)
+        [ -n "$home" ] || home="/home/$target"
+        uid=$(id -u "$target" 2>/dev/null)
+        display="${DISPLAY-}"
+        [ -n "$display" ] || display=$(who 2>/dev/null | awk -v u="$target" '$1 == u {print $2; exit}')
+        if [ -f "$home/.Xauthority" ]; then
+            xauth="$home/.Xauthority"
+        else
+            xauth="${XAUTHORITY:-$home/.Xauthority}"
+        fi
+
+        envs=("HOME=$home" "USER=$target" "LOGNAME=$target" "XAUTHORITY=$xauth")
+        [ -n "$display" ] && envs+=("DISPLAY=$display")
+        if [ -n "$uid" ] && [ -d "/run/user/$uid" ]; then
+            envs+=("XDG_RUNTIME_DIR=/run/user/$uid"
+                   "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus")
+        fi
+        [ -n "${WAYLAND_DISPLAY-}" ] && envs+=("WAYLAND_DISPLAY=$WAYLAND_DISPLAY")
+        exec sudo -u "$target" env "${envs[@]}" bash "$RPG_FILE_DIR/respinguy-gui-launch" "$@"
+    fi
+
+    if [ -n "${DISPLAY-}${WAYLAND_DISPLAY-}" ]; then
+        echo "[INFO] Aucun utilisateur graphique détecté : lancement de la GUI en root." >&2
+        exec bash "$RPG_FILE_DIR/respinguy-gui-launch" "$@"
+    fi
+
+    echo "Aucun environnement graphique détecté (DISPLAY/WAYLAND_DISPLAY)." >&2
+    exit 1
+}
+
+case "${1-}" in
+    -g|--gui)
+        shift
         if [ ! -f "$RPG_FILE_DIR/respinguy-gui-launch" ]; then
             echo "Lanceur graphique introuvable : $RPG_FILE_DIR/respinguy-gui-launch" >&2
             exit 1
         fi
-        exec bash "$RPG_FILE_DIR/respinguy-gui-launch" "$@"
+        rpg_gui "$@"
         ;;
 esac
 

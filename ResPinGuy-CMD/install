@@ -24,14 +24,6 @@ fi
 # Interface graphique : sans sudo (la GUI élève uniquement l'installation).
 if [ "${1-}" = "-g" ] || [ "${1-}" = "--gui" ]; then
     shift
-    if [ "0$UID" -eq 0 ]; then
-        echo "Lancez 'install -g' sans sudo (l'interface demandera les droits nécessaires)." >&2
-        exit 1
-    fi
-    if [ -z "${DISPLAY-}${WAYLAND_DISPLAY-}" ]; then
-        echo "Aucun environnement graphique détecté ; utilisez 'install' en texte." >&2
-        exit 1
-    fi
     exec /usr/bin/respinguy -g --install "$@"
 fi
 
