@@ -311,8 +311,6 @@ Crear una imagen ISO de tu sistema Linux.
 INTERFAZ
   respinguy               Menú de texto (TUI)
   respinguy -g, --gui     Interfaz gráfica (GTK3)
-  respinguy -b, --build   Crear la imagen ISO
-  respinguy -c, --config  Editar la configuración
   respinguy -dep, --deps  Comprobar/instalar dependencias
   respinguy -up, --update Actualizar ResPinGuy
   respinguy -rm, --remove Eliminar ResPinGuy
@@ -339,4 +337,4 @@ ENTORNO
 
 ResPinGuy Oficial [r]"
 
-L_USAGE="Uso: respinguy [-g|-b|-c|-dep|-up|-rm|-h|--help]"
+L_USAGE="Uso: respinguy [-g|-dep|-up|-rm|-h|--help]"

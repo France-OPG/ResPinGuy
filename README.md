@@ -44,16 +44,14 @@ automatiquement `sudo` si nécessaire.
 |---|---|
 | `respinguy` | Menu texte (TUI) |
 | `respinguy -g` | Interface graphique |
-| `respinguy -b` | Créer l'image ISO |
-| `respinguy -c` | Modifier la configuration |
 | `respinguy -dep` | Vérifier et installer les dépendances |
 | `respinguy -up` | Mettre à jour ResPinGuy |
 | `respinguy -rm` | Supprimer ResPinGuy |
 | `respinguy -h` | Aide |
 | `respinguy -V` | Version |
 
-Les options longues sont aussi disponibles : `--gui`, `--build`, `--config`,
-`--deps`, `--update`, `--remove`, `--help`.
+Les options longues sont aussi disponibles : `--gui`, `--deps`, `--update`,
+`--remove`, `--help`.
 
 ### En live
 

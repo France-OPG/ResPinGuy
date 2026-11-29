@@ -27,7 +27,7 @@ rpg_live() {
 rpg_version() {
     local v
     v=$(cat "$RPG_FILE_DIR/VERSION" 2>/dev/null | head -n1)
-    [ -n "$v" ] || v="0.46"
+    [ -n "$v" ] || v="0.47"
     printf 'ResPinGuy %s\n' "$v"
 }
 
@@ -49,8 +49,6 @@ ResPinGuy
 
   respinguy                 Menu texte (TUI)
   respinguy -g, --gui       Interface graphique
-  respinguy -b, --build     Créer l'image ISO
-  respinguy -c, --config    Configuration
   respinguy -dep, --deps    Vérifier/installer les dépendances
   respinguy -up, --update   Mettre à jour
   respinguy -rm, --remove   Supprimer
@@ -140,12 +138,6 @@ fi
 case "${1-}" in
     "")
         rpg_root_run "$RPG_FILE_DIR/respinguy"
-        ;;
-    -b|-build|--build)
-        rpg_root_run "$RPG_FILE_DIR/respinguy-build"
-        ;;
-    -c|-config|--config)
-        rpg_root_run "$RPG_FILE_DIR/respinguy" --config
         ;;
     -dep|--dep|--deps)
         echo "Vérification et installation des dépendances..."

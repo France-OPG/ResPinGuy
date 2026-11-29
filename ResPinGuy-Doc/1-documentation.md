@@ -81,15 +81,6 @@ Actions disponibles :
 - Configuration (nom, dossier de sortie, home, kernel, dossiers inclus)
 - Paramètres et info : dépendances, mise à jour, suppression, langue, aide
 
-Accès direct à une page :
-
-```bash
-sudo respinguy --build
-sudo respinguy --config
-sudo respinguy --deps
-sudo respinguy --help
-```
-
 L'interface utilise `whiptail` (ou `dialog`) lorsqu'il est disponible,
 sinon un menu texte simple. Aucune dépendance supplémentaire n'est obligatoire.
 L'affichage s'adapte automatiquement à la taille de la fenêtre.
@@ -239,8 +230,6 @@ Toutes les actions passent par `respinguy`. La commande demande automatiquement
 |---|---|
 | `respinguy` | Menu texte (TUI) |
 | `respinguy -g` | Interface graphique |
-| `respinguy -b` | Créer l'image ISO |
-| `respinguy -c` | Modifier la configuration |
 | `respinguy -dep` | Vérifier et installer les dépendances |
 | `respinguy -up` | Mettre à jour ResPinGuy |
 | `respinguy -rm` | Supprimer ResPinGuy |
@@ -249,8 +238,8 @@ Toutes les actions passent par `respinguy`. La commande demande automatiquement
 | `install` | Installer le système (live, texte) |
 | `install -g` | Installer le système (live, graphique) |
 
-Les options longues sont aussi disponibles : `--gui`, `--build`, `--config`,
-`--deps`, `--update`, `--remove`, `--help`.
+Les options longues sont aussi disponibles : `--gui`, `--deps`, `--update`,
+`--remove`, `--help`.
 
 En live, `respinguy` sans `-g` affiche uniquement les commandes d'installation ;
 `respinguy -g` ouvre l'installateur graphique.

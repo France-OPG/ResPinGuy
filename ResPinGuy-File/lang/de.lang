@@ -311,8 +311,6 @@ ISO-Abbild des eigenen Linux-Systems erstellen.
 OBERFLÄCHE
   respinguy               Textmenü (TUI)
   respinguy -g, --gui     Grafische Oberfläche (GTK3)
-  respinguy -b, --build   ISO-Abbild erstellen
-  respinguy -c, --config  Konfiguration bearbeiten
   respinguy -dep, --deps  Abhängigkeiten prüfen/installieren
   respinguy -up, --update ResPinGuy aktualisieren
   respinguy -rm, --remove ResPinGuy entfernen
@@ -339,4 +337,4 @@ UMGEBUNG
 
 ResPinGuy Offiziell [r]"
 
-L_USAGE="Verwendung: respinguy [-g|-b|-c|-dep|-up|-rm|-h|--help]"
+L_USAGE="Verwendung: respinguy [-g|-dep|-up|-rm|-h|--help]"

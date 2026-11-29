@@ -4,6 +4,13 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.47] - 2026-11-29
+
+### Modifié
+- Suppression des options `respinguy -b` et `respinguy -c` : la création de
+  l'ISO et la configuration passent uniquement par le menu TUI ou la GUI.
+- Aide, README et documentation mis à jour en conséquence.
+
 ## [0.46] - 2026-11-29
 
 ### Modifié
