@@ -4,6 +4,17 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.53] - 2026-11-30
+
+### Modifié
+- Authentification sudo demandée **une seule fois** au lancement de la GUI.
+  Un askpass temporaire (supprimé à la fermeture) évite les demandes répétées
+  pour les modifications, le build, les dépendances, la mise à jour et la
+  suppression.
+- Suppression du bouton redondant « Créer l'image ISO » : la page unique
+  conserve seulement « Enregistrer et créer l'image ».
+- Les champs et le menu sont grisés pendant le build, puis réactivés.
+
 ## [0.52] - 2026-11-30
 
 ### Corrigé

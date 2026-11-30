@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import atexit
 import json
 import os
 import shlex
@@ -124,9 +125,9 @@ assistant .sidebar label { color: #ffb516; }
 def read_version() -> str:
     try:
         text = (FILE_DIR / "VERSION").read_text(encoding="utf-8").strip()
-        return text or "0.52"
+        return text or "0.53"
     except OSError:
-        return "0.52"
+        return "0.53"
 
 
 def is_live() -> bool:
@@ -169,17 +170,25 @@ def apply_theme() -> None:
     )
 
 
+_SUDO_ASKPASS: Path | None = None
+_SUDO_PASSFILE: Path | None = None
+_SUDO_TMPDIR: Path | None = None
+_SUDO_ATEXIT = False
+
+
 def elevated_prefix() -> list[str]:
-    """Commande d'élévation : sudo sans mot de passe, sinon pkexec."""
+    """Commande d'élévation : sudo sans mot de passe, askpass, sinon pkexec."""
     if sudo_available():
         return ["sudo", "-n"]
+    if _SUDO_ASKPASS is not None and os.environ.get("SUDO_ASKPASS"):
+        return ["sudo", "-A"]
     if shutil.which("pkexec"):
         return ["pkexec"]
     return []
 
 
 def elevated_available() -> bool:
-    return bool(sudo_available() or shutil.which("pkexec"))
+    return bool(sudo_available() or _SUDO_ASKPASS or shutil.which("pkexec"))
 
 
 def sudo_available() -> bool:
@@ -194,6 +203,127 @@ def sudo_available() -> bool:
         ).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
+
+
+def _ask_password(parent=None) -> str | None:
+    dialog = Gtk.Dialog(
+        title="Authentification sudo",
+        transient_for=parent,
+        modal=True,
+    )
+    dialog.set_default_size(460, 190)
+    dialog.add_button("Annuler", Gtk.ResponseType.CANCEL)
+    dialog.add_button("Valider", Gtk.ResponseType.OK)
+    dialog.set_default_response(Gtk.ResponseType.OK)
+    area = dialog.get_content_area()
+    area.set_border_width(16)
+    area.set_spacing(10)
+    label = Gtk.Label(xalign=0)
+    label.set_markup(
+        "<b>Mot de passe administrateur</b>\n"
+        "Il sera demandé une seule fois pour cette session."
+    )
+    label.set_line_wrap(True)
+    area.pack_start(label, False, False, 0)
+    entry = Gtk.Entry()
+    entry.set_visibility(False)
+    entry.set_input_purpose(Gtk.InputPurpose.PASSWORD)
+    entry.set_activates_default(True)
+    entry.set_placeholder_text("mot de passe sudo")
+    area.pack_start(entry, False, False, 0)
+    dialog.show_all()
+    response = dialog.run()
+    password = entry.get_text()
+    dialog.destroy()
+    if response != Gtk.ResponseType.OK:
+        return None
+    return password
+
+
+def prime_sudo(parent=None) -> bool:
+    """Demande le mot de passe une fois et prépare un askpass sudo."""
+    global _SUDO_ASKPASS, _SUDO_PASSFILE, _SUDO_TMPDIR, _SUDO_ATEXIT
+
+    if sudo_available():
+        return True
+    if not shutil.which("sudo"):
+        return False
+    if _SUDO_ASKPASS is not None and os.environ.get("SUDO_ASKPASS"):
+        return True
+
+    password = _ask_password(parent)
+    if password is None:
+        return False
+    if not password:
+        show_error(parent, "Authentification", "Le mot de passe est vide.")
+        return False
+
+    runtime = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
+    try:
+        tmpdir = Path(tempfile.mkdtemp(prefix="respinguy-sudo-", dir=runtime))
+    except OSError:
+        tmpdir = Path(tempfile.mkdtemp(prefix="respinguy-sudo-"))
+    try:
+        tmpdir.chmod(0o700)
+        passfile = tmpdir / "pass"
+        passfile.write_text(password + "\n", encoding="utf-8")
+        passfile.chmod(0o600)
+        script = tmpdir / "askpass.sh"
+        script.write_text(
+            "#!/bin/sh\ncat " + shlex.quote(str(passfile)) + "\n",
+            encoding="utf-8",
+        )
+        script.chmod(0o700)
+    except OSError as exc:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+        show_error(parent, "Authentification", f"Impossible de préparer sudo :\n{exc}")
+        return False
+
+    _SUDO_TMPDIR = tmpdir
+    _SUDO_PASSFILE = passfile
+    _SUDO_ASKPASS = script
+    os.environ["SUDO_ASKPASS"] = str(script)
+    if not _SUDO_ATEXIT:
+        atexit.register(cleanup_sudo)
+        _SUDO_ATEXIT = True
+
+    try:
+        proc = subprocess.run(
+            ["sudo", "-A", "-v"],
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        cleanup_sudo()
+        show_error(parent, "Authentification", f"sudo a échoué :\n{exc}")
+        return False
+    if proc.returncode != 0:
+        detail = (proc.stderr or proc.stdout or "").strip()
+        cleanup_sudo()
+        show_error(
+            parent,
+            "Authentification",
+            "Mot de passe sudo refusé.\n\n" + detail,
+        )
+        return False
+    return True
+
+
+def cleanup_sudo() -> None:
+    global _SUDO_ASKPASS, _SUDO_PASSFILE, _SUDO_TMPDIR
+    for path in (_SUDO_ASKPASS, _SUDO_PASSFILE):
+        try:
+            if path is not None:
+                path.unlink(missing_ok=True)
+        except OSError:
+            pass
+    if _SUDO_TMPDIR is not None:
+        shutil.rmtree(_SUDO_TMPDIR, ignore_errors=True)
+    os.environ.pop("SUDO_ASKPASS", None)
+    _SUDO_ASKPASS = None
+    _SUDO_PASSFILE = None
+    _SUDO_TMPDIR = None
 
 
 def run_capture(cmd: list[str], timeout: int = 10) -> tuple[int, str, str]:

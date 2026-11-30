@@ -45,6 +45,7 @@ class ResPinGuyApp(Gtk.Application):
         self.window.show_all()
 
     def _on_destroy(self, *_args):
+        common.cleanup_sudo()
         self.window = None
         self.quit()
 

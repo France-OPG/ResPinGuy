@@ -188,6 +188,10 @@ Les actions privilégiées utilisent `sudo` (live, sans mot de passe) ou `pkexec
 Si vous êtes connecté en root, `respinguy -g` relance la GUI avec l'utilisateur
 de la session graphique (`SUDO_USER`, `loginctl` ou `who`).
 
+Le mot de passe sudo est demandé **une seule fois** au lancement de la GUI.
+L'authentification temporaire est supprimée à la fermeture ; le build et les
+autres actions ne redemandent plus le mot de passe.
+
 Pour que l'interface graphique soit présente dans le live, installez les
 dépendances GTK3/PyGObject sur la machine source avant de construire l'ISO
 (`install` le fait automatiquement si un bureau est détecté).

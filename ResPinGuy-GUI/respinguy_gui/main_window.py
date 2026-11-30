@@ -301,6 +301,11 @@ class MainWindow(Gtk.ApplicationWindow):
 
         self.show_all()
         self.load_config()
+        GLib.idle_add(self._prime_sudo)
+
+    def _prime_sudo(self):
+        common.prime_sudo(self)
+        return False
 
     # ------------------------------------------------------------------ menu
 
@@ -651,8 +656,8 @@ class MainWindow(Gtk.ApplicationWindow):
 
         title = Gtk.Label(xalign=0)
         title.set_markup(
-            "<span size='large' weight='bold'>Créer l'image ISO</span>\n"
-            "Vérifiez le résumé, puis lancez la création."
+            "<span size='large' weight='bold'>Progression et journal</span>\n"
+            "Le build se lance avec le bouton « Enregistrer et créer l'image »."
         )
         title.set_line_wrap(True)
         outer.pack_start(title, False, False, 0)
@@ -660,13 +665,6 @@ class MainWindow(Gtk.ApplicationWindow):
         self.summary_label = Gtk.Label(xalign=0)
         self.summary_label.set_line_wrap(True)
         outer.pack_start(self.summary_label, False, False, 0)
-
-        buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-        self.build_button = Gtk.Button(label="Créer l'image ISO")
-        self.build_button.get_style_context().add_class("suggested-action")
-        self.build_button.connect("clicked", lambda *_: self.start_build())
-        buttons.pack_start(self.build_button, False, False, 0)
-        outer.pack_start(buttons, False, False, 0)
 
         self.build_progress = Gtk.ProgressBar()
         self.build_progress.set_show_text(True)
@@ -755,7 +753,6 @@ class MainWindow(Gtk.ApplicationWindow):
         self.build_running = True
         self.build_log_text = ""
         self._set_building(True)
-        self.build_button.set_sensitive(False)
         self.build_progress.set_fraction(0.0)
         self.build_progress.set_text("0 %")
         self.build_step.set_text("Démarrage du build...")
@@ -764,7 +761,6 @@ class MainWindow(Gtk.ApplicationWindow):
     def _set_building(self, active: bool):
         self.config_box.set_sensitive(not active)
         self.gear.set_sensitive(not active)
-        self.build_button.set_sensitive(not active)
 
     def _poll_build(self) -> bool:
         if not self.build_running or self.build_proc is None:
