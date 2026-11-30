@@ -304,7 +304,23 @@ class MainWindow(Gtk.ApplicationWindow):
         GLib.idle_add(self._prime_sudo)
 
     def _prime_sudo(self):
-        common.prime_sudo(self)
+        state = common.prime_sudo(self)
+        if state == "pkexec":
+            self.status_label.set_markup(
+                "<span foreground='#ffb516'>Authentification sudo indisponible : "
+                "actions via PolicyKit (pkexec). Une confirmation peut être demandée "
+                "à chaque action.</span>"
+            )
+        elif state == "none":
+            self.status_label.set_markup(
+                "<span foreground='#ee0000'>Aucun droit d'administration "
+                "(sudo/pkexec indisponible).</span>"
+            )
+        elif state == "cancelled":
+            self.status_label.set_markup(
+                "<span foreground='#ffb516'>Authentification annulée : "
+                "certaines actions échoueront.</span>"
+            )
         return False
 
     # ------------------------------------------------------------------ menu

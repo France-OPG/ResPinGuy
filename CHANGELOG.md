@@ -4,6 +4,16 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.54] - 2026-11-30
+
+### Corrigé
+- Compte non sudoers : plus de demande de mot de passe sudo inutile.
+  La GUI bascule sur PolicyKit (`pkexec`) et affiche un message clair.
+- Détection des groupes d'administration (`sudo`, `wheel`, `admin`) pour
+  éviter de demander un mot de passe qui ne peut pas fonctionner.
+- En cas d'échec de l'authentification sudo, repli automatique sur `pkexec`
+  s'il est disponible.
+
 ## [0.53] - 2026-11-30
 
 ### Modifié

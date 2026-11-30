@@ -125,9 +125,9 @@ assistant .sidebar label { color: #ffb516; }
 def read_version() -> str:
     try:
         text = (FILE_DIR / "VERSION").read_text(encoding="utf-8").strip()
-        return text or "0.53"
+        return text or "0.54"
     except OSError:
-        return "0.53"
+        return "0.54"
 
 
 def is_live() -> bool:
@@ -174,11 +174,12 @@ _SUDO_ASKPASS: Path | None = None
 _SUDO_PASSFILE: Path | None = None
 _SUDO_TMPDIR: Path | None = None
 _SUDO_ATEXIT = False
+_NO_SUDO = False
 
 
 def elevated_prefix() -> list[str]:
     """Commande d'élévation : sudo sans mot de passe, askpass, sinon pkexec."""
-    if sudo_available():
+    if not _NO_SUDO and sudo_available():
         return ["sudo", "-n"]
     if _SUDO_ASKPASS is not None and os.environ.get("SUDO_ASKPASS"):
         return ["sudo", "-A"]
@@ -188,7 +189,11 @@ def elevated_prefix() -> list[str]:
 
 
 def elevated_available() -> bool:
-    return bool(sudo_available() or _SUDO_ASKPASS or shutil.which("pkexec"))
+    if _SUDO_ASKPASS is not None:
+        return True
+    if not _NO_SUDO and sudo_available():
+        return True
+    return bool(shutil.which("pkexec"))
 
 
 def sudo_available() -> bool:
@@ -203,6 +208,30 @@ def sudo_available() -> bool:
         ).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
+
+
+def user_in_admin_group() -> bool:
+    try:
+        out = subprocess.run(
+            ["id", "-nG"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        ).stdout.lower().split()
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return any(group in ("sudo", "wheel", "admin") for group in out)
+
+
+def sudo_user_state() -> str:
+    """État sudo de l'utilisateur : nopass, password, no, missing."""
+    if sudo_available():
+        return "nopass"
+    if not shutil.which("sudo"):
+        return "missing"
+    if not user_in_admin_group():
+        return "no"
+    return "password"
 
 
 def _ask_password(parent=None) -> str | None:
@@ -240,23 +269,39 @@ def _ask_password(parent=None) -> str | None:
     return password
 
 
-def prime_sudo(parent=None) -> bool:
-    """Demande le mot de passe une fois et prépare un askpass sudo."""
-    global _SUDO_ASKPASS, _SUDO_PASSFILE, _SUDO_TMPDIR, _SUDO_ATEXIT
+def prime_sudo(parent=None) -> str:
+    """Prépare l'élévation. Retourne sudo, pkexec, none ou cancelled."""
+    global _SUDO_ASKPASS, _SUDO_PASSFILE, _SUDO_TMPDIR, _SUDO_ATEXIT, _NO_SUDO
 
+    if _NO_SUDO:
+        return "pkexec" if shutil.which("pkexec") else "none"
     if sudo_available():
-        return True
-    if not shutil.which("sudo"):
-        return False
+        return "sudo"
     if _SUDO_ASKPASS is not None and os.environ.get("SUDO_ASKPASS"):
-        return True
+        return "sudo"
+    if not shutil.which("sudo"):
+        _NO_SUDO = True
+        return "pkexec" if shutil.which("pkexec") else "none"
+
+    state = sudo_user_state()
+    if state == "no":
+        _NO_SUDO = True
+        return "pkexec" if shutil.which("pkexec") else "none"
+    if state == "nopass":
+        return "sudo"
 
     password = _ask_password(parent)
     if password is None:
-        return False
+        if shutil.which("pkexec"):
+            _NO_SUDO = True
+            return "pkexec"
+        return "cancelled"
     if not password:
         show_error(parent, "Authentification", "Le mot de passe est vide.")
-        return False
+        if shutil.which("pkexec"):
+            _NO_SUDO = True
+            return "pkexec"
+        return "cancelled"
 
     runtime = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
     try:
@@ -276,8 +321,11 @@ def prime_sudo(parent=None) -> bool:
         script.chmod(0o700)
     except OSError as exc:
         shutil.rmtree(tmpdir, ignore_errors=True)
+        if shutil.which("pkexec"):
+            _NO_SUDO = True
+            return "pkexec"
         show_error(parent, "Authentification", f"Impossible de préparer sudo :\n{exc}")
-        return False
+        return "cancelled"
 
     _SUDO_TMPDIR = tmpdir
     _SUDO_PASSFILE = passfile
@@ -296,18 +344,24 @@ def prime_sudo(parent=None) -> bool:
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         cleanup_sudo()
+        if shutil.which("pkexec"):
+            _NO_SUDO = True
+            return "pkexec"
         show_error(parent, "Authentification", f"sudo a échoué :\n{exc}")
-        return False
+        return "cancelled"
     if proc.returncode != 0:
         detail = (proc.stderr or proc.stdout or "").strip()
         cleanup_sudo()
+        if shutil.which("pkexec"):
+            _NO_SUDO = True
+            return "pkexec"
         show_error(
             parent,
             "Authentification",
             "Mot de passe sudo refusé.\n\n" + detail,
         )
-        return False
-    return True
+        return "cancelled"
+    return "sudo"
 
 
 def cleanup_sudo() -> None:
@@ -445,15 +499,21 @@ def write_root_file(path: Path, data: str) -> None:
         prefix = elevated_prefix()
         if not prefix:
             raise RuntimeError("sudo/pkexec est introuvable : impossible d'écrire la configuration.")
+        cmd = prefix + [
+            "sh", "-c",
+            "cp -- {src} {dst} && chmod 644 {dst}".format(
+                src=shlex.quote(str(tmp_path)),
+                dst=shlex.quote(str(path)),
+            ),
+        ]
         proc = subprocess.run(
-            prefix + ["cp", str(tmp_path), str(path)],
+            cmd,
             capture_output=True,
             text=True,
             errors="replace",
         )
         if proc.returncode != 0:
             raise RuntimeError(proc.stderr.strip() or "Échec de l'écriture (élévation).")
-        subprocess.run(prefix + ["chmod", "644", str(path)], capture_output=True)
     finally:
         tmp_path.unlink(missing_ok=True)
 
