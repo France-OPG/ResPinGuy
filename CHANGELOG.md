@@ -4,6 +4,15 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.55] - 2026-11-30
+
+### Ajouté
+- Si le compte n'est pas sudoers et que `pkexec` est disponible, la GUI se
+  relance automatiquement en **root** après une seule authentification
+  PolicyKit. Le titre indique « administrateur ».
+- Si `pkexec` est annulé ou indisponible, la GUI reste en utilisateur et
+  bascule sur PolicyKit pour les actions.
+
 ## [0.54] - 2026-11-30
 
 ### Corrigé

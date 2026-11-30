@@ -275,6 +275,8 @@ class MainWindow(Gtk.ApplicationWindow):
         header.set_show_close_button(True)
         header.props.title = "ResPinGuy"
         header.props.subtitle = f"Version {common.read_version()}"
+        if os.geteuid() == 0:
+            header.props.subtitle += " — administrateur"
 
         self.gear = Gtk.MenuButton()
         self.gear.set_tooltip_text("Menu ResPinGuy")
@@ -304,6 +306,11 @@ class MainWindow(Gtk.ApplicationWindow):
         GLib.idle_add(self._prime_sudo)
 
     def _prime_sudo(self):
+        if os.geteuid() == 0:
+            self.status_label.set_markup(
+                "<span foreground='#73ba25'>Interface lancée en administrateur (root).</span>"
+            )
+            return False
         state = common.prime_sudo(self)
         if state == "pkexec":
             self.status_label.set_markup(

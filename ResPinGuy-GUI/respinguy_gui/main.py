@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 import gi
@@ -16,7 +17,8 @@ from . import common  # noqa: E402
 
 class ResPinGuyApp(Gtk.Application):
     def __init__(self, install_mode: bool = False):
-        super().__init__(application_id=common.APP_ID)
+        app_id = common.APP_ID + (".root" if os.geteuid() == 0 else "")
+        super().__init__(application_id=app_id)
         self.install_mode = install_mode
         self.window = None
 
@@ -39,6 +41,11 @@ class ResPinGuyApp(Gtk.Application):
             from .installer import InstallerWindow
             self.window = InstallerWindow(self)
         else:
+            if common.should_relaunch_as_root():
+                rc = common.relaunch_as_root()
+                if rc == 0:
+                    self.quit()
+                    return
             from .main_window import MainWindow
             self.window = MainWindow(self)
         self.window.connect("destroy", self._on_destroy)

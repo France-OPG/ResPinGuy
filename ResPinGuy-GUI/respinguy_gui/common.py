@@ -9,6 +9,7 @@ import os
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -125,9 +126,9 @@ assistant .sidebar label { color: #ffb516; }
 def read_version() -> str:
     try:
         text = (FILE_DIR / "VERSION").read_text(encoding="utf-8").strip()
-        return text or "0.54"
+        return text or "0.55"
     except OSError:
-        return "0.54"
+        return "0.55"
 
 
 def is_live() -> bool:
@@ -225,12 +226,14 @@ def user_in_admin_group() -> bool:
 
 def sudo_user_state() -> str:
     """État sudo de l'utilisateur : nopass, password, no, missing."""
+    if os.geteuid() == 0:
+        return "nopass"
+    if not user_in_admin_group():
+        return "no"
     if sudo_available():
         return "nopass"
     if not shutil.which("sudo"):
         return "missing"
-    if not user_in_admin_group():
-        return "no"
     return "password"
 
 
@@ -267,6 +270,52 @@ def _ask_password(parent=None) -> str | None:
     if response != Gtk.ResponseType.OK:
         return None
     return password
+
+
+def should_relaunch_as_root() -> bool:
+    """Vrai si le compte n'est pas sudoers mais peut passer par pkexec."""
+    if os.geteuid() == 0 or is_live():
+        return False
+    if not shutil.which("pkexec"):
+        return False
+    return sudo_user_state() in ("no", "missing")
+
+
+def relaunch_as_root() -> int:
+    """Relance la GUI en root via pkexec. Retourne le code de sortie."""
+    if os.geteuid() == 0:
+        return 0
+    pkexec = shutil.which("pkexec")
+    if not pkexec:
+        return 1
+    python = sys.executable or "/usr/bin/python3"
+    env_bin = shutil.which("env") or "/usr/bin/env"
+    gui_dir = str(Path(__file__).resolve().parent.parent)
+    envs = [f"PYTHONPATH={gui_dir}", "RPG_GUI_ROOT=1"]
+    for key in (
+        "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR",
+        "DBUS_SESSION_BUS_ADDRESS", "LANG", "LC_ALL", "XDG_CURRENT_DESKTOP",
+    ):
+        value = os.environ.get(key)
+        if value:
+            envs.append(f"{key}={value}")
+    home = os.environ.get("HOME", "/root")
+    envs.append(f"HOME={home}")
+    root_home = "/root"
+    envs.extend([
+        f"XDG_CONFIG_HOME={root_home}/.config",
+        f"XDG_CACHE_HOME={root_home}/.cache",
+        f"XDG_DATA_HOME={root_home}/.local/share",
+    ])
+    if not os.environ.get("XAUTHORITY"):
+        xauth = Path(home) / ".Xauthority"
+        if xauth.is_file():
+            envs.append(f"XAUTHORITY={xauth}")
+    cmd = [pkexec, env_bin, *envs, python, "-m", "respinguy_gui.main"]
+    try:
+        return subprocess.run(cmd).returncode
+    except OSError:
+        return 1
 
 
 def prime_sudo(parent=None) -> str:

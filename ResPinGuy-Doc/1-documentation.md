@@ -192,9 +192,10 @@ Le mot de passe sudo est demandé **une seule fois** au lancement de la GUI.
 L'authentification temporaire est supprimée à la fermeture ; le build et les
 autres actions ne redemandent plus le mot de passe.
 
-Si le compte n'est pas sudoers, la GUI bascule sur PolicyKit (`pkexec`). Selon
-la configuration polkit, une authentification peut être demandée à chaque
-action privilégiée.
+Si le compte n'est pas sudoers, la GUI se relance automatiquement en **root**
+via PolicyKit (`pkexec`), après une seule authentification. Le titre indique
+« administrateur ». Si `pkexec` est annulé ou indisponible, elle reste en
+utilisateur et bascule sur `pkexec` pour les actions.
 
 Pour que l'interface graphique soit présente dans le live, installez les
 dépendances GTK3/PyGObject sur la machine source avant de construire l'ISO
