@@ -86,6 +86,9 @@ entry, spinbutton, combobox button { background-image: none; background-color: #
 entry:focus, combobox button:focus { border-color: #73ba25; }
 entry:disabled { background-image: none; background-color: #101010; color: #6b5a1c; }
 combobox window, menu, .menu { background-image: none; background-color: #141414; color: #ffb516; border: none; }
+popover, popover.background { background-image: none; background-color: #141414; color: #ffb516; border: 1px solid #1d2f52; }
+modelbutton { background-image: none; background-color: #141414; color: #ffb516; padding: 6px 10px; }
+modelbutton:hover { background-image: none; background-color: #73ba25; color: #141414; }
 menuitem:hover { background-image: none; background-color: #73ba25; color: #141414; }
 notebook { background-image: none; background-color: #141414; border: none; }
 notebook > header, notebook > .header,
@@ -121,9 +124,9 @@ assistant .sidebar label { color: #ffb516; }
 def read_version() -> str:
     try:
         text = (FILE_DIR / "VERSION").read_text(encoding="utf-8").strip()
-        return text or "0.50"
+        return text or "0.51"
     except OSError:
-        return "0.50"
+        return "0.51"
 
 
 def is_live() -> bool:
@@ -209,20 +212,21 @@ def run_capture(cmd: list[str], timeout: int = 10) -> tuple[int, str, str]:
 
 def read_config() -> dict[str, str]:
     script = r"""
+export RPG_SOFT=1
 . "$1" >/dev/null 2>&1
 printf '%s\0' \
-  "${RPGBUILDNAME-}" "${RPGHOME-}" "${KERNEL-}" "${ARCH-}" "${VMLINUZ-}" \
+  "${RPGBUILDNAME-}" "${RPGHOME-}" "${KERNEL-}" "${ARCH-}" "${VMLINUZ-}" "${INITRD-}" \
   "${ROOTDIR-}" "${RPGCONFIGUSER-}" "${RPGCONFIGUSERPERS-}" "${HOME-}" "${RPG_LANG-}"
 """
     rc, out, err = run_capture(["bash", "-c", script, "bash", str(CONF_FILE)])
     values = out.split("\0")
-    if rc != 0 or len(values) < 10:
+    if rc != 0 or len(values) < 11:
         raise RuntimeError(err.strip() or "Impossible de lire la configuration.")
     keys = [
-        "name", "out", "kernel", "arch", "vmlinuz", "rootdir",
+        "name", "out", "kernel", "arch", "vmlinuz", "initrd", "rootdir",
         "config_user", "config_pers", "home", "lang",
     ]
-    cfg = dict(zip(keys, values[:10]))
+    cfg = dict(zip(keys, values[:11]))
     if cfg["config_pers"]:
         cfg["mode"] = "pers"
     elif cfg["config_user"]:
@@ -234,6 +238,25 @@ printf '%s\0' \
     if cfg["lang"] not in LANG_NAMES:
         cfg["lang"] = "fr"
     return cfg
+
+
+def detect_kernel() -> dict[str, str]:
+    """Détecte le noyau et l'initrd via respinguy-kernel-detect."""
+    helper = FILE_DIR / "respinguy-kernel-detect"
+    rc, out, err = run_capture(["bash", str(helper)], timeout=20)
+    if rc != 0:
+        raise RuntimeError(err.strip() or "Détection du noyau impossible.")
+    values: dict[str, str] = {}
+    for line in out.splitlines():
+        if "=" not in line:
+            continue
+        key, raw = line.split("=", 1)
+        try:
+            parts = shlex.split(raw)
+        except ValueError:
+            parts = [raw]
+        values[key] = parts[0] if parts else ""
+    return values
 
 
 def _shell_quote(value: str) -> str:
@@ -257,7 +280,8 @@ def write_config(cfg: dict[str, str]) -> None:
         lines.append("RPGCONFIGUSERPERS=1")
     if mode != "none" and cfg.get("home"):
         lines.append(f"HOME={_shell_quote(cfg['home'])}")
-    for key, var in (("kernel", "KERNEL"), ("vmlinuz", "VMLINUZ"), ("rootdir", "ROOTDIR")):
+    for key, var in (("kernel", "KERNEL"), ("vmlinuz", "VMLINUZ"),
+                     ("initrd", "INITRD"), ("rootdir", "ROOTDIR")):
         value = cfg.get(key, "").strip()
         if value:
             lines.append(f"{var}={_shell_quote(value)}")

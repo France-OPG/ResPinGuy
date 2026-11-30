@@ -16,14 +16,16 @@ check bash
 check sh
 check nano
 check uname
-check dracut
 if [ -n "$(type -p dracut)" ]; then
+  echo "[OK] dracut"
   if ! dracut --list-modules 2>/dev/null | grep -q 'dmsquash-live'; then
-    echo "[MANQUANT] module dracut dmsquash-live"; ERRORS=$((ERRORS+1))
+    echo "[OPTIONNEL] module dracut dmsquash-live (ou initrd live fourni)"
   fi
   if ! dracut --list-modules 2>/dev/null | grep -qw 'squash'; then
-    echo "[MANQUANT] module dracut squash"; ERRORS=$((ERRORS+1))
+    echo "[OPTIONNEL] module dracut squash (ou initrd live fourni)"
   fi
+else
+  echo "[OPTIONNEL] dracut (ou initrd live fourni dans Configuration avancée)"
 fi
 check xorriso
 if [ "$(mksquashfs 2>&1 | grep 'Xdict-size')" = "" ]; then

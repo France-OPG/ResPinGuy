@@ -53,6 +53,19 @@ automatiquement `sudo` si nécessaire.
 Les options longues sont aussi disponibles : `--gui`, `--deps`, `--update`,
 `--remove`, `--help`.
 
+### Interface graphique
+
+`respinguy -g` ouvre la GUI (GTK3). La page d'accueil reste simple :
+
+- nom de l'image et dossier de destination ;
+- version du noyau et architecture (affichage) ;
+- interrupteur pour inclure les fichiers utilisateur `/home` ;
+- bouton « Enregistrer et créer l'image ».
+
+Le menu **⚙** en haut à gauche donne accès à la configuration avancée
+(noyau, vmlinuz, initrd, dossiers inclus, mode `/home`), aux langues, aux
+dépendances, à la mise à jour et à la suppression.
+
 ### En live
 
 | Commande | Rôle |

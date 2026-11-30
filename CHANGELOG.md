@@ -4,6 +4,25 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.51] - 2026-11-30
+
+### Ajouté
+- Menu engrenage en haut à gauche de la GUI : configuration avancée, langues,
+  dépendances, mise à jour, suppression.
+- Page de configuration simplifiée : nom, destination, version du noyau,
+  architecture et interrupteur d'inclusion de `/home`.
+- Configuration avancée : version du noyau, vmlinuz, initrd, dossiers inclus,
+  mode et dossier `/home`, avec détection automatique.
+- Détecteur `respinguy-kernel-detect` : distro, noyau, vmlinuz et initrd dans
+  `/boot` ou à la racine, chemins manuels pour LFS.
+- Utilisation d'un initrd système compatible `dmsquash-live` si disponible,
+  sinon génération par dracut.
+
+### Modifié
+- dracut devient optionnel dans la vérification des dépendances : le build
+  bloque seulement si aucun initrd live utilisable n'est fourni.
+- Nom par défaut : `ResPinGuy-Custom`.
+
 ## [0.50] - 2026-11-29
 
 ### Corrigé

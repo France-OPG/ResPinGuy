@@ -14,13 +14,15 @@ allow_only_root() {
 allow_only_root
 
 clear
-echo "Cette opération va supprimer ResPinGuy, ses commandes et ses fichiers."
-printf 'Continuer ? [o/N] '
-read -r answer
-case "$answer" in
-    o|O|y|Y|oui|Oui|OUI|yes|Yes|YES) ;;
-    *) echo "Suppression annulée."; exit 0 ;;
-esac
+if [ "${RPG_YES-}" != "1" ]; then
+    echo "Cette opération va supprimer ResPinGuy, ses commandes et ses fichiers."
+    printf 'Continuer ? [o/N] '
+    read -r answer
+    case "$answer" in
+        o|O|y|Y|oui|Oui|OUI|yes|Yes|YES) ;;
+        *) echo "Suppression annulée."; exit 0 ;;
+    esac
+fi
 
 clear
 echo "Suppression des commandes..."

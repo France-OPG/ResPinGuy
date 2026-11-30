@@ -199,6 +199,47 @@ Dépendances : `python3-gi` et `gir1.2-gtk-3.0` (Debian/Ubuntu),
 `python3-gobject` + `gtk3` (Fedora, openSUSE), `python-gobject` + `gtk3`
 (Arch), `dev-python/pygobject` + `x11-libs/gtk+:3` (Gentoo).
 
+#### Page de configuration
+
+La page par défaut reste volontairement simple :
+
+- nom de l'image (par défaut `ResPinGuy-Custom`) ;
+- dossier de destination (par défaut `/home/ResPinGuy`) ;
+- version du noyau (affichage seul) ;
+- architecture (affichage seul) ;
+- interrupteur « Ajouter les fichiers utilisateur (/home/*) dans l'image ».
+
+Les champs techniques sont dans **Configuration avancée**.
+
+#### Menu engrenage
+
+Le bouton engrenage en haut à gauche ouvre :
+
+- Configuration avancée ;
+- Langues ;
+- Vérifier / installer les dépendances ;
+- Mettre à jour ResPinGuy ;
+- Supprimer ResPinGuy.
+
+#### Configuration avancée et détection
+
+La configuration avancée permet de régler :
+
+- la version du noyau ;
+- le chemin de `vmlinuz` ;
+- le chemin de l'initrd ;
+- les dossiers inclus dans le squashfs ;
+- le mode `/home` (aucun, ISO, persistance) et le dossier à inclure.
+
+Le bouton de détection utilise `respinguy-kernel-detect` : il lit
+`/etc/os-release` et cherche le noyau et l'initrd dans `/boot` ou à la racine,
+selon la distribution (Debian, Fedora, Arch, openSUSE, Gentoo, Alpine, Void,
+LFS/inconnue). Les chemins restent modifiables à la main.
+
+Le build utilise l'initrd fourni s'il contient `dmsquash-live` ; sinon il le
+génère avec dracut. Il s'arrête si le noyau, l'architecture ou un initrd live
+utilisable manquent.
+
 ### Installateur (live uniquement)
 
 Depuis le live, `install` lance l'installateur texte et `install -g`

@@ -23,7 +23,7 @@ fi
 # Valeurs par defaut
 
 # Nom de l'image ISO generee
-RPGBUILDNAME=${RPGBUILDNAME:-"Respinguy-Custom"}
+RPGBUILDNAME=${RPGBUILDNAME:-"ResPinGuy-Custom"}
 
 # Dossier de destination de l'ISO final
 # Attention : ce dossier est efface avant chaque build.
@@ -43,34 +43,35 @@ RPGHOME=${RPGHOME:-/home/ResPinGuy}
 #HOME=/home/monuser/
 
 #_____________________________________________________________________________________________
-# Detection automatique du kernel
-# (l'interface peut forcer KERNEL et VMLINUZ dans respinguy-config.local)
+# Detection automatique du kernel et de l'initrd
+# (l'interface peut forcer KERNEL, VMLINUZ et INITRD dans respinguy-config.local)
 
 KERNEL=${KERNEL:-$(uname -r)}
+ARCH=${ARCH:-$(uname -m)}
 
-if [ -z "${VMLINUZ-}" ] || [ ! -f "$VMLINUZ" ]; then
-    # Debian / Ubuntu / Linux Mint / Fedora / RHEL / CentOS / OpenSUSE
-    if [ -f "/boot/vmlinuz-$KERNEL" ]; then
-        VMLINUZ="/boot/vmlinuz-$KERNEL"
-
-    # Arch Linux (kernel generique)
-    elif [ -f "/boot/vmlinuz-linux" ]; then
-        VMLINUZ="/boot/vmlinuz-linux"
-
-    # Arch Linux (kernel LTS)
-    elif [ -f "/boot/vmlinuz-linux-lts" ]; then
-        VMLINUZ="/boot/vmlinuz-linux-lts"
-
-    # Gentoo
-    elif [ -f "/boot/kernel-$KERNEL" ]; then
-        VMLINUZ="/boot/kernel-$KERNEL"
-
-    # Fallback : recherche automatique
-    else
-        VMLINUZ=$(ls /boot/vmlinuz* 2>/dev/null | head -1)
-        if [ -z "$VMLINUZ" ]; then
-            VMLINUZ=$(ls /boot/kernel* 2>/dev/null | head -1)
-        fi
+RPG_KERNEL_DETECT="/usr/share/ResPinGuy-File/respinguy-kernel-detect"
+if [ -f "$RPG_KERNEL_DETECT" ]; then
+    eval "$(KERNEL="$KERNEL" VMLINUZ="${VMLINUZ-}" INITRD="${INITRD-}" ARCH="$ARCH" \
+        bash "$RPG_KERNEL_DETECT" 2>/dev/null)"
+else
+    # Repli si le détecteur n'est pas encore installé.
+    if [ -z "${VMLINUZ-}" ] || [ ! -f "$VMLINUZ" ]; then
+        for f in "/boot/vmlinuz-$KERNEL" "/boot/vmlinuz-linux" \
+                 "/boot/vmlinuz-linux-lts" "/boot/kernel-$KERNEL" \
+                 "/boot/vmlinuz" "/vmlinuz-$KERNEL" "/vmlinuz" \
+                 "/boot/kernel" "/kernel-$KERNEL" "/kernel" "/boot/bzImage"; do
+            [ -f "$f" ] && { VMLINUZ="$f"; break; }
+        done
+    fi
+    if [ -z "${INITRD-}" ] || [ ! -f "$INITRD" ]; then
+        for f in "/boot/initrd.img-$KERNEL" "/boot/initrd-$KERNEL" \
+                 "/boot/initramfs-$KERNEL.img" "/boot/initramfs-$KERNEL" \
+                 "/boot/initrd.img" "/boot/initramfs.img" \
+                 "/boot/initrd" "/boot/initramfs" \
+                 "/initrd.img-$KERNEL" "/initrd-$KERNEL" \
+                 "/initrd.img" "/initrd" "/initramfs"; do
+            [ -f "$f" ] && { INITRD="$f"; break; }
+        done
     fi
 fi
 
@@ -91,17 +92,17 @@ ROOTDIR=${ROOTDIR:-"bin boot etc home lib lib64 opt root sbin srv usr var"}
 if [ -z "$VMLINUZ" ] || [ ! -f "$VMLINUZ" ]; then
     echo "[ERREUR] Impossible de detecter le kernel automatiquement."
     echo "         Kernels disponibles :"
-    ls /boot/vmlinuz* /boot/kernel* 2>/dev/null
-    echo "         Forcez VMLINUZ et KERNEL (respinguy-config ou respinguy --config)."
-    exit 1
+    ls /boot/vmlinuz* /boot/kernel* /vmlinuz* /kernel* 2>/dev/null
+    echo "         Renseignez le chemin dans : respinguy -g → Configuration avancée."
+    [ "${RPG_SOFT:-0}" = "1" ] || exit 1
 fi
 
 if [ -n "${RPGCONFIGUSER-}" ] && [ -n "${RPGCONFIGUSERPERS-}" ]; then
     echo "[ERREUR] RPGCONFIGUSER et RPGCONFIGUSERPERS ne peuvent pas etre definis ensemble."
-    exit 1
+    [ "${RPG_SOFT:-0}" = "1" ] || exit 1
 fi
 
 if [ -z "${RPGHOME-}" ]; then
     echo "[ERREUR] RPGHOME n'est pas defini."
-    exit 1
+    [ "${RPG_SOFT:-0}" = "1" ] || exit 1
 fi

@@ -21,7 +21,7 @@ RPG_LANG_DIR="$RPG_FILE_DIR/lang"
 RPG_LANG="${RPG_LANG-}"
 RPG_BACKTITLE="ResPinGuy"
 RPG_VERSION=$(cat "$RPG_FILE_DIR/VERSION" 2>/dev/null | head -n1)
-[ -n "$RPG_VERSION" ] || RPG_VERSION="0.50"
+[ -n "$RPG_VERSION" ] || RPG_VERSION="0.51"
 
 # Palette officielle
 RPG_HEX_NAVY="#1d2f52"
@@ -110,9 +110,11 @@ CFG_HOME=""
 CFG_KERNEL=""
 CFG_ARCH=""
 CFG_VMLINUZ=""
+CFG_INITRD=""
 CFG_ROOTDIR=""
 CFG_KVER_FORCED=0
 CFG_KVML_FORCED=0
+CFG_INITRD_SET=0
 CFG_ROOTDIR_SET=0
 
 DEFAULT_ROOTDIR="bin boot etc home lib lib64 opt root sbin srv usr var"
@@ -649,6 +651,7 @@ rpg_load_effective() {
             "${KERNEL-}" \
             "${ARCH-}" \
             "${VMLINUZ-}" \
+            "${INITRD-}" \
             "${RPGCONFIGUSER-}" \
             "${RPGCONFIGUSERPERS-}" \
             "${HOME-}" \
@@ -660,12 +663,13 @@ rpg_load_effective() {
     CFG_KERNEL="${c[2]-}"
     CFG_ARCH="${c[3]-}"
     CFG_VMLINUZ="${c[4]-}"
-    CFG_HOME="${c[7]-}"
-    CFG_ROOTDIR="${c[8]-}"
+    CFG_INITRD="${c[5]-}"
+    CFG_HOME="${c[8]-}"
+    CFG_ROOTDIR="${c[9]-}"
 
-    if [ -n "${c[6]-}" ]; then
+    if [ -n "${c[7]-}" ]; then
         CFG_MODE="pers"
-    elif [ -n "${c[5]-}" ]; then
+    elif [ -n "${c[6]-}" ]; then
         CFG_MODE="iso"
     else
         CFG_MODE="none"
@@ -678,10 +682,12 @@ rpg_load_effective() {
 
     CFG_KVER_FORCED=0
     CFG_KVML_FORCED=0
+    CFG_INITRD_SET=0
     CFG_ROOTDIR_SET=0
     if [ -f "$RPG_LOCAL" ]; then
         grep -q '^KERNEL=' "$RPG_LOCAL" 2>/dev/null && CFG_KVER_FORCED=1
         grep -q '^VMLINUZ=' "$RPG_LOCAL" 2>/dev/null && CFG_KVML_FORCED=1
+        grep -q '^INITRD=' "$RPG_LOCAL" 2>/dev/null && CFG_INITRD_SET=1
         grep -q '^ROOTDIR=' "$RPG_LOCAL" 2>/dev/null && CFG_ROOTDIR_SET=1
     fi
 }
@@ -722,6 +728,9 @@ rpg_save_local() {
         fi
         if [ "$CFG_KVML_FORCED" -eq 1 ] && [ -n "$CFG_VMLINUZ" ]; then
             echo "VMLINUZ=$(rpg_shq "$CFG_VMLINUZ")"
+        fi
+        if [ "$CFG_INITRD_SET" -eq 1 ] && [ -n "$CFG_INITRD" ]; then
+            echo "INITRD=$(rpg_shq "$CFG_INITRD")"
         fi
         if [ "$CFG_ROOTDIR_SET" -eq 1 ] && [ -n "$CFG_ROOTDIR" ]; then
             echo "ROOTDIR=$(rpg_shq "$CFG_ROOTDIR")"

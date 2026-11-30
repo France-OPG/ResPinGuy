@@ -1,0 +1,160 @@
+#!/bin/bash
+#----------------------------------------------------------------------------------------------
+# ResPinGuy - détection du noyau et de l'initrd
+#
+# Affiche des affectations shell :
+#   RPG_DISTRO_ID / RPG_DISTRO_NAME
+#   KERNEL / ARCH
+#   VMLINUZ / VMLINUZ_FOUND
+#   INITRD / INITRD_FOUND
+#
+# Les variables KERNEL, VMLINUZ et INITRD déjà définies sont prioritaires.
+#----------------------------------------------------------------------------------------------
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin${PATH:+:$PATH}"
+
+KERNEL="${KERNEL:-$(uname -r)}"
+ARCH="${ARCH:-$(uname -m)}"
+DISTRO_ID=""
+DISTRO_NAME=""
+ID_LIKE=""
+if [ -r /etc/os-release ]; then
+    . /etc/os-release
+    DISTRO_ID="${ID:-}"
+    DISTRO_NAME="${PRETTY_NAME:-${NAME:-}}"
+    ID_LIKE="${ID_LIKE:-}"
+fi
+
+DISTRO_KEY=$(printf '%s %s' "$DISTRO_ID" "$ID_LIKE" | tr '[:upper:]' '[:lower:]')
+
+first_file() {
+    local f
+    for f in "$@"; do
+        [ -n "$f" ] || continue
+        [ -f "$f" ] && { printf '%s' "$f"; return 0; }
+    done
+    return 1
+}
+
+vmlinuz_candidates=()
+initrd_candidates=()
+
+case "$DISTRO_KEY" in
+    *debian*|*ubuntu*|*linuxmint*|*pop*|*kali*|*raspbian*|*elementary*|*zorin*)
+        vmlinuz_candidates=(
+            "/boot/vmlinuz-$KERNEL" "/boot/vmlinuz"
+            "/vmlinuz-$KERNEL" "/vmlinuz"
+            "/boot/Image-$KERNEL" "/boot/Image"
+        )
+        initrd_candidates=(
+            "/boot/initrd.img-$KERNEL" "/boot/initrd-$KERNEL"
+            "/boot/initrd.img" "/initrd.img-$KERNEL" "/initrd.img"
+            "/boot/initramfs-$KERNEL.img"
+        )
+        ;;
+    *fedora*|*rhel*|*centos*|*almalinux*|*rocky*|*"ol "*)
+        vmlinuz_candidates=(
+            "/boot/vmlinuz-$KERNEL" "/boot/vmlinuz"
+            "/vmlinuz-$KERNEL" "/vmlinuz"
+        )
+        initrd_candidates=(
+            "/boot/initramfs-$KERNEL.img" "/boot/initramfs-$KERNEL"
+            "/initramfs-$KERNEL.img" "/boot/initramfs.img"
+        )
+        ;;
+    *arch*|*manjaro*|*endeavouros*)
+        vmlinuz_candidates=(
+            "/boot/vmlinuz-linux" "/boot/vmlinuz-linux-lts"
+            "/boot/vmlinuz-$KERNEL" "/boot/vmlinuz" "/vmlinuz-linux"
+        )
+        initrd_candidates=(
+            "/boot/initramfs-linux.img" "/boot/initramfs-linux-lts.img"
+            "/boot/initramfs-$KERNEL.img" "/boot/initramfs.img"
+            "/initramfs-linux.img"
+        )
+        ;;
+    *opensuse*|*suse*|*sles*)
+        vmlinuz_candidates=(
+            "/boot/vmlinuz-$KERNEL" "/boot/vmlinuz" "/vmlinuz"
+        )
+        initrd_candidates=(
+            "/boot/initrd-$KERNEL" "/boot/initrd"
+            "/initrd-$KERNEL" "/initrd"
+        )
+        ;;
+    *gentoo*|*funtoo*)
+        vmlinuz_candidates=(
+            "/boot/kernel-$KERNEL" "/boot/vmlinuz-$KERNEL"
+            "/boot/kernel" "/boot/vmlinuz"
+            "/kernel-$KERNEL" "/kernel"
+        )
+        initrd_candidates=(
+            "/boot/initramfs-$KERNEL" "/boot/initramfs-genkernel-$KERNEL"
+            "/boot/initrd-$KERNEL" "/boot/initramfs" "/boot/initrd"
+            "/initramfs-$KERNEL" "/initrd-$KERNEL"
+        )
+        ;;
+    *alpine*)
+        vmlinuz_candidates=(
+            "/boot/vmlinuz-$KERNEL" "/boot/vmlinuz" "/vmlinuz"
+        )
+        initrd_candidates=(
+            "/boot/initramfs-$KERNEL" "/boot/initramfs-lts"
+            "/boot/initrd.img" "/initramfs-$KERNEL"
+        )
+        ;;
+    *void*)
+        vmlinuz_candidates=(
+            "/boot/vmlinuz-$KERNEL" "/boot/vmlinuz" "/vmlinuz"
+        )
+        initrd_candidates=(
+            "/boot/initramfs-$KERNEL.img" "/boot/initrd.img-$KERNEL"
+            "/boot/initramfs-$KERNEL" "/boot/initrd.img"
+            "/initramfs-$KERNEL.img" "/initrd.img"
+        )
+        ;;
+esac
+
+# Compléments génériques (LFS, distribution inconnue, chemins à la racine).
+vmlinuz_candidates+=(
+    "/boot/vmlinuz-$KERNEL" "/boot/vmlinuz"
+    "/boot/kernel-$KERNEL" "/boot/kernel"
+    "/boot/bzImage" "/boot/Image-$KERNEL" "/boot/Image"
+    "/vmlinuz-$KERNEL" "/vmlinuz"
+    "/kernel-$KERNEL" "/kernel"
+    "/bzImage" "/Image"
+)
+initrd_candidates+=(
+    "/boot/initrd.img-$KERNEL" "/boot/initrd-$KERNEL"
+    "/boot/initramfs-$KERNEL.img" "/boot/initramfs-$KERNEL"
+    "/boot/initrd.img" "/boot/initramfs.img"
+    "/boot/initrd" "/boot/initramfs"
+    "/initrd.img-$KERNEL" "/initrd-$KERNEL"
+    "/initramfs-$KERNEL.img" "/initramfs-$KERNEL"
+    "/initrd.img" "/initrd" "/initramfs"
+)
+
+if [ -n "${VMLINUZ-}" ]; then
+    VMLINUZ_PATH="$VMLINUZ"
+else
+    VMLINUZ_PATH=$(first_file "${vmlinuz_candidates[@]}") || VMLINUZ_PATH=""
+fi
+
+if [ -n "${INITRD-}" ]; then
+    INITRD_PATH="$INITRD"
+else
+    INITRD_PATH=$(first_file "${initrd_candidates[@]}") || INITRD_PATH=""
+fi
+
+VMLINUZ_FOUND=0
+[ -n "$VMLINUZ_PATH" ] && [ -f "$VMLINUZ_PATH" ] && VMLINUZ_FOUND=1
+INITRD_FOUND=0
+[ -n "$INITRD_PATH" ] && [ -f "$INITRD_PATH" ] && INITRD_FOUND=1
+
+printf 'RPG_DISTRO_ID=%q\n' "$DISTRO_ID"
+printf 'RPG_DISTRO_NAME=%q\n' "$DISTRO_NAME"
+printf 'KERNEL=%q\n' "$KERNEL"
+printf 'ARCH=%q\n' "$ARCH"
+printf 'VMLINUZ=%q\n' "$VMLINUZ_PATH"
+printf 'VMLINUZ_FOUND=%s\n' "$VMLINUZ_FOUND"
+printf 'INITRD=%q\n' "$INITRD_PATH"
+printf 'INITRD_FOUND=%s\n' "$INITRD_FOUND"

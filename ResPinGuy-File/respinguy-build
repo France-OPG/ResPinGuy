@@ -31,6 +31,18 @@ rpg_step() {
         "$pct" "$C_AMBER" "$msg" "$C_RESET"
 }
 
+# Un initrd est utilisable s'il existe et, si lsinitrd est disponible,
+# s'il contient le module live dmsquash-live.
+rpg_initrd_usable() {
+    local f="${1-}"
+    [ -n "$f" ] && [ -f "$f" ] || return 1
+    if command -v lsinitrd >/dev/null 2>&1; then
+        lsinitrd "$f" 2>/dev/null | grep -q 'dmsquash-live'
+        return $?
+    fi
+    return 0
+}
+
 allow_only_root() {
   if [ "0$UID" -ne 0 ]; then
      echo "Merci d'être en root pour lancer : $(basename $0)"; exit 1
@@ -44,19 +56,14 @@ cd /usr/share/ResPinGuy-File-Config/ || exit 1
 bash /usr/share/ResPinGuy-File/respinguy-app-dep
 if [ $? -ne 0 ]; then echo "[ERREUR] Dépendances manquantes. Build annulé."; exit 1; fi
 
-if [ ! "$(dracut --list-modules 2>/dev/null | grep squash)" ]; then
-    echo "[ERREUR] Module dracut manquant : squash"
-    echo "         Debian/Ubuntu : apt install dracut-live"
-    echo "         Fedora/RHEL   : dnf install dracut-live dracut-squash"
-    echo "         Arch          : pacman -S dracut"
-    exit 1
-fi
-if [ ! "$(dracut --list-modules 2>/dev/null | grep dmsquash-live)" ]; then
-    echo "[ERREUR] Module dracut manquant : dmsquash-live"
-    echo "         Debian/Ubuntu : apt install dracut-live"
-    echo "         Fedora/RHEL   : dnf install dracut-live"
-    echo "         Arch          : pacman -S dracut"
-    exit 1
+RPG_DRACUT_OK=0
+if command -v dracut >/dev/null 2>&1 \
+   && dracut --list-modules 2>/dev/null | grep -q 'dmsquash-live' \
+   && dracut --list-modules 2>/dev/null | grep -qw 'squash'; then
+    RPG_DRACUT_OK=1
+else
+    echo "[INFO] dracut/modules live incomplets : un initrd live existant sera utilisé."
+    echo "       Sinon : respinguy -dep"
 fi
 
 if [ ! -f "$VMLINUZ" ]; then
@@ -67,6 +74,9 @@ fi
 
 if [ -z "$RPGBUILDNAME" ] || [ -z "$RPGHOME" ] || [ -z "$KERNEL" ]; then
     echo "[ERREUR] Variable RPGBUILDNAME, RPGHOME ou KERNEL non définie."; exit 1
+fi
+if [ -z "$ARCH" ]; then
+    echo "[ERREUR] Architecture non détectée."; exit 1
 fi
 if [ -n "$RPGCONFIGUSER" ] && [ -n "$RPGCONFIGUSERPERS" ]; then
     echo "[ERREUR] RPGCONFIGUSER et RPGCONFIGUSERPERS ne peuvent pas être définis ensemble."; exit 1
@@ -120,6 +130,7 @@ echo "---"
 echo "Nom              : $RPGBUILDNAME"
 echo "Kernel           : $VMLINUZ"
 echo "Version kernel   : $KERNEL"
+echo "Initrd           : ${INITRD:-généré par dracut}"
 echo "Architecture     : $ARCH"
 echo "Dossiers inclus  : $ROOTDIR"
 echo "ISO de sortie    : $RPGHOME"
@@ -528,11 +539,32 @@ if [ -n "$RPGCONFIGUSER" ]; then
 fi
 
 #_____________________________________________________________________________________________
-rpg_step 70 "Création de l'initrd"
-dracut -N -a dmsquash-live --kver "$KERNEL" /respinguy-build-dir/initrd --force
+rpg_step 70 "Préparation de l'initrd"
+USE_INITRD=0
+if [ -n "${INITRD-}" ] && [ ! -f "$INITRD" ]; then
+    echo "[ATTENTION] Initrd introuvable : $INITRD"
+fi
+if rpg_initrd_usable "${INITRD-}"; then
+    cp "$INITRD" /respinguy-build-dir/initrd \
+        || { echo "[ERREUR] Copie de l'initrd impossible."; exit 1; }
+    USE_INITRD=1
+    rpg_step 75 "Initrd système utilisé : $(basename "$INITRD")"
+elif [ -n "${INITRD-}" ] && [ -f "$INITRD" ]; then
+    echo "[ATTENTION] L'initrd fourni ne contient pas dmsquash-live : génération avec dracut."
+fi
 
-if [ $? -ne 0 ]; then echo "[ERREUR] Échec de la création de l'initrd."; exit 1; fi
-rpg_step 80 "Initrd créé : $(du -sh /respinguy-build-dir/initrd | cut -f1)"
+if [ "$USE_INITRD" -eq 0 ]; then
+    if [ "$RPG_DRACUT_OK" -ne 1 ]; then
+        echo "[ERREUR] Aucun initrd live utilisable et dracut/modules live manquants."
+        echo "         Renseignez INITRD dans : respinguy -g → Configuration avancée."
+        echo "         Ou installez dracut-live, puis : respinguy -dep"
+        exit 1
+    fi
+    rpg_step 70 "Création de l'initrd (dracut)"
+    dracut -N -a dmsquash-live --kver "$KERNEL" /respinguy-build-dir/initrd --force
+    if [ $? -ne 0 ]; then echo "[ERREUR] Échec de la création de l'initrd."; exit 1; fi
+fi
+rpg_step 80 "Initrd prêt : $(du -sh /respinguy-build-dir/initrd | cut -f1)"
 sleep 1
 
 #_____________________________________________________________________________________________
