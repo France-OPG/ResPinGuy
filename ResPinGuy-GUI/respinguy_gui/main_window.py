@@ -718,9 +718,16 @@ class MainWindow(Gtk.ApplicationWindow):
         self.summary_label.set_line_wrap(True)
         outer.pack_start(self.summary_label, False, False, 0)
 
+        pct_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         self.build_progress = Gtk.ProgressBar()
-        self.build_progress.set_show_text(True)
-        outer.pack_start(self.build_progress, False, False, 0)
+        self.build_progress.set_show_text(False)
+        self.build_progress.set_hexpand(True)
+        pct_row.pack_start(self.build_progress, True, True, 0)
+        self.pct_label = Gtk.Label(xalign=1)
+        self.pct_label.set_width_chars(6)
+        self._set_percent(0)
+        pct_row.pack_start(self.pct_label, False, False, 0)
+        outer.pack_start(pct_row, False, False, 0)
         self.build_step = Gtk.Label(label=self.tr("build.ready"), xalign=0)
         self.build_step.set_line_wrap(True)
         outer.pack_start(self.build_step, False, False, 0)
@@ -735,6 +742,13 @@ class MainWindow(Gtk.ApplicationWindow):
         scrolled.add(self.build_view)
         outer.pack_start(scrolled, True, True, 0)
         return outer
+
+    def _set_percent(self, pct: int):
+        pct = max(0, min(100, int(pct)))
+        self.build_progress.set_fraction(pct / 100.0)
+        self.pct_label.set_markup(
+            f"<span size='large' weight='bold' foreground='#73ba25'>{pct} %</span>"
+        )
 
     def _refresh_summary(self):
         cfg = self._collect_config()
@@ -842,7 +856,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.build_log_text = ""
         self._set_building(True)
         self.build_progress.set_fraction(0.0)
-        self.build_progress.set_text("0 %")
+        self._set_percent(0)
         self.build_step.set_text(self.tr("build.starting"))
         GLib.timeout_add(300, self._poll_build)
 
@@ -880,7 +894,7 @@ class MainWindow(Gtk.ApplicationWindow):
         except OSError:
             pass
         self.build_progress.set_fraction(pct / 100.0)
-        self.build_progress.set_text(f"{pct} %")
+        self._set_percent(pct)
         self.build_step.set_text(msg)
         if self.build_log:
             text = common.tail_text(self.build_log, 200)

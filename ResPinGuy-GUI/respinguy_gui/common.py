@@ -115,8 +115,19 @@ frame > border { border: 1px solid #1d2f52; }
 scrolledwindow { border: 1px solid #1d2f52; background-image: none; background-color: #141414; box-shadow: none; }
 scrolledwindow > viewport { background-image: none; background-color: #141414; }
 textview, textview text { background-image: none; background-color: #141414; color: #ffb516; border: none; }
-progressbar trough { background-image: none; background-color: #1d2f52; border-radius: 4px; }
-progressbar progress { background-image: none; background-color: #73ba25; border-radius: 4px; }
+progressbar, progressbar.vertical { background-image: none; background-color: transparent; }
+progressbar > trough, progressbar.vertical > trough {
+    background-image: none; background-color: #1d2f52;
+    border: 1px solid #1d2f52; border-radius: 6px; min-height: 24px;
+}
+progressbar > trough > progress, progressbar.vertical > trough > progress,
+progressbar progress, progressbar.vertical progress {
+    background-image: none; background-color: #73ba25;
+    border: none; border-radius: 6px; min-height: 24px;
+}
+progressbar text, progressbar.vertical text {
+    color: #ffffff; font-weight: bold; font-size: 110%;
+}
 assistant .sidebar { background-image: none; background-color: #141414; color: #ffb516; border: none; }
 assistant .sidebar label { color: #ffb516; }
 .dim-label { color: #b98b18; }
@@ -128,9 +139,9 @@ assistant .sidebar label { color: #ffb516; }
 def read_version() -> str:
     try:
         text = (FILE_DIR / "VERSION").read_text(encoding="utf-8").strip()
-        return text or "0.56"
+        return text or "0.57"
     except OSError:
-        return "0.56"
+        return "0.57"
 
 
 def session_home() -> str:

@@ -4,6 +4,14 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.57] - 2026-11-30
+
+### Modifié
+- Barre de progression du build forcée en **vert** (`#73ba25`) avec un fond bleu
+  sombre, quel que soit le thème GTK.
+- Le pourcentage n'est plus écrit dans la barre : il s'affiche à droite en
+  **grand, gras et vert**, pour une meilleure lisibilité.
+
 ## [0.56] - 2026-11-30
 
 ### Ajouté
