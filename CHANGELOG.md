@@ -4,6 +4,15 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.52] - 2026-11-30
+
+### Corrigé
+- Le menu engrenage ne s'ouvre plus automatiquement au lancement : il ne
+  s'affiche qu'au clic.
+- Configuration et Image ISO réunis sur une seule page, sans onglets.
+- Pendant un build, les champs de configuration et le menu sont grisés ;
+  ils sont réactivés à la fin.
+
 ## [0.51] - 2026-11-30
 
 ### Ajouté

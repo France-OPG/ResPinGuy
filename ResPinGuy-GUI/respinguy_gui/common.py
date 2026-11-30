@@ -124,9 +124,9 @@ assistant .sidebar label { color: #ffb516; }
 def read_version() -> str:
     try:
         text = (FILE_DIR / "VERSION").read_text(encoding="utf-8").strip()
-        return text or "0.51"
+        return text or "0.52"
     except OSError:
-        return "0.51"
+        return "0.52"
 
 
 def is_live() -> bool:

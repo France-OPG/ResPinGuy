@@ -259,7 +259,7 @@ class MainWindow(Gtk.ApplicationWindow):
     def __init__(self, app=None):
         super().__init__(application=app) if app else super().__init__()
         self.set_title(f"ResPinGuy {common.read_version()}")
-        self.set_default_size(960, 680)
+        self.set_default_size(960, 720)
         self.set_icon_name("respinguy")
 
         self.build_proc: subprocess.Popen | None = None
@@ -289,11 +289,15 @@ class MainWindow(Gtk.ApplicationWindow):
         header.pack_start(self.gear)
         self.set_titlebar(header)
 
-        notebook = Gtk.Notebook()
-        self.notebook = notebook
-        notebook.append_page(self._build_config_page(), Gtk.Label(label="Configuration"))
-        notebook.append_page(self._build_build_page(), Gtk.Label(label="Image ISO"))
-        self.add(notebook)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.config_box = self._build_config_page()
+        self.build_box = self._build_build_page()
+        root.pack_start(self.config_box, False, False, 0)
+        root.pack_start(
+            Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 0
+        )
+        root.pack_start(self.build_box, True, True, 0)
+        self.add(root)
 
         self.show_all()
         self.load_config()
@@ -319,8 +323,9 @@ class MainWindow(Gtk.ApplicationWindow):
         add("Mettre à jour ResPinGuy", self.run_update)
         add("Supprimer ResPinGuy", self.run_remove)
 
+        box.show_all()
         popover.add(box)
-        popover.show_all()
+        popover.set_visible(False)
         return popover
 
     def open_advanced(self):
@@ -697,7 +702,6 @@ class MainWindow(Gtk.ApplicationWindow):
     def _save_and_build(self):
         if not self.save_config(False):
             return
-        self.notebook.set_current_page(1)
         self.start_build(skip_save=True)
 
     def start_build(self, skip_save: bool = False):
@@ -746,14 +750,21 @@ class MainWindow(Gtk.ApplicationWindow):
             except OSError:
                 pass
             self.build_fh = None
+            self._set_building(False)
             return
         self.build_running = True
         self.build_log_text = ""
+        self._set_building(True)
         self.build_button.set_sensitive(False)
         self.build_progress.set_fraction(0.0)
         self.build_progress.set_text("0 %")
         self.build_step.set_text("Démarrage du build...")
         GLib.timeout_add(300, self._poll_build)
+
+    def _set_building(self, active: bool):
+        self.config_box.set_sensitive(not active)
+        self.gear.set_sensitive(not active)
+        self.build_button.set_sensitive(not active)
 
     def _poll_build(self) -> bool:
         if not self.build_running or self.build_proc is None:
@@ -784,7 +795,7 @@ class MainWindow(Gtk.ApplicationWindow):
         if self.build_proc.poll() is None:
             return True
         self.build_running = False
-        self.build_button.set_sensitive(True)
+        self._set_building(False)
         try:
             if self.build_fh:
                 self.build_fh.close()

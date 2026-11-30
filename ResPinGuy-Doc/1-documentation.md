@@ -201,7 +201,11 @@ Dépendances : `python3-gi` et `gir1.2-gtk-3.0` (Debian/Ubuntu),
 
 #### Page de configuration
 
-La page par défaut reste volontairement simple :
+La page par défaut est unique : configuration et création de l'image au même
+endroit. Les champs sont grisés pendant le build. Le menu ⚙ ne s'ouvre qu'au
+clic.
+
+Elle reste volontairement simple :
 
 - nom de l'image (par défaut `ResPinGuy-Custom`) ;
 - dossier de destination (par défaut `/home/ResPinGuy`) ;
