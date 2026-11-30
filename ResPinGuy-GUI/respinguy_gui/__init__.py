@@ -1,3 +1,3 @@
 """Interface graphique ResPinGuy."""
 
-__version__ = "0.55"
+__version__ = "0.56"

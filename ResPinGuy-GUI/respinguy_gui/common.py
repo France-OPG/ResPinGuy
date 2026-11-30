@@ -16,7 +16,9 @@ from pathlib import Path
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gdk, Gtk  # noqa: E402
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+
+from . import i18n  # noqa: E402
 
 APP_ID = "fr.fopg.respinguy"
 APP_NAME = "ResPinGuy"
@@ -126,9 +128,14 @@ assistant .sidebar label { color: #ffb516; }
 def read_version() -> str:
     try:
         text = (FILE_DIR / "VERSION").read_text(encoding="utf-8").strip()
-        return text or "0.55"
+        return text or "0.56"
     except OSError:
-        return "0.55"
+        return "0.56"
+
+
+def session_home() -> str:
+    """Dossier personnel de l'utilisateur de session (même si la GUI est root)."""
+    return os.environ.get("RPG_SESSION_HOME") or str(Path.home())
 
 
 def is_live() -> bool:
@@ -180,6 +187,8 @@ _NO_SUDO = False
 
 def elevated_prefix() -> list[str]:
     """Commande d'élévation : sudo sans mot de passe, askpass, sinon pkexec."""
+    if os.geteuid() == 0:
+        return []
     if not _NO_SUDO and sudo_available():
         return ["sudo", "-n"]
     if _SUDO_ASKPASS is not None and os.environ.get("SUDO_ASKPASS"):
@@ -190,6 +199,8 @@ def elevated_prefix() -> list[str]:
 
 
 def elevated_available() -> bool:
+    if os.geteuid() == 0:
+        return True
     if _SUDO_ASKPASS is not None:
         return True
     if not _NO_SUDO and sudo_available():
@@ -237,23 +248,23 @@ def sudo_user_state() -> str:
     return "password"
 
 
-def _ask_password(parent=None) -> str | None:
+def _ask_password(parent=None, lang: str = "fr") -> str | None:
     dialog = Gtk.Dialog(
-        title="Authentification sudo",
+        title=i18n.tr(lang, "auth.title"),
         transient_for=parent,
         modal=True,
     )
     dialog.set_default_size(460, 190)
-    dialog.add_button("Annuler", Gtk.ResponseType.CANCEL)
-    dialog.add_button("Valider", Gtk.ResponseType.OK)
+    dialog.add_button(i18n.tr(lang, "common.cancel"), Gtk.ResponseType.CANCEL)
+    dialog.add_button(i18n.tr(lang, "auth.validate"), Gtk.ResponseType.OK)
     dialog.set_default_response(Gtk.ResponseType.OK)
     area = dialog.get_content_area()
     area.set_border_width(16)
     area.set_spacing(10)
     label = Gtk.Label(xalign=0)
     label.set_markup(
-        "<b>Mot de passe administrateur</b>\n"
-        "Il sera demandé une seule fois pour cette session."
+        f"<b>{GLib.markup_escape_text(i18n.tr(lang, 'auth.label'))}</b>\n"
+        f"{GLib.markup_escape_text(i18n.tr(lang, 'auth.hint'))}"
     )
     label.set_line_wrap(True)
     area.pack_start(label, False, False, 0)
@@ -261,7 +272,7 @@ def _ask_password(parent=None) -> str | None:
     entry.set_visibility(False)
     entry.set_input_purpose(Gtk.InputPurpose.PASSWORD)
     entry.set_activates_default(True)
-    entry.set_placeholder_text("mot de passe sudo")
+    entry.set_placeholder_text(i18n.tr(lang, "auth.placeholder"))
     area.pack_start(entry, False, False, 0)
     dialog.show_all()
     response = dialog.run()
@@ -274,9 +285,15 @@ def _ask_password(parent=None) -> str | None:
 
 def should_relaunch_as_root() -> bool:
     """Vrai si le compte n'est pas sudoers mais peut passer par pkexec."""
+    if os.environ.get("RPG_NO_ROOT_RELAUNCH") == "1":
+        return False
     if os.geteuid() == 0 or is_live():
         return False
     if not shutil.which("pkexec"):
+        return False
+    if not os.environ.get("DISPLAY"):
+        # Sans X11/XWayland, une application root ne peut pas se connecter
+        # au compositeur Wayland de l'utilisateur.
         return False
     return sudo_user_state() in ("no", "missing")
 
@@ -291,18 +308,20 @@ def relaunch_as_root() -> int:
     python = sys.executable or "/usr/bin/python3"
     env_bin = shutil.which("env") or "/usr/bin/env"
     gui_dir = str(Path(__file__).resolve().parent.parent)
-    envs = [f"PYTHONPATH={gui_dir}", "RPG_GUI_ROOT=1"]
+    envs = [f"PYTHONPATH={gui_dir}", "RPG_GUI_ROOT=1", "GDK_BACKEND=x11"]
     for key in (
-        "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR",
+        "DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR",
         "DBUS_SESSION_BUS_ADDRESS", "LANG", "LC_ALL", "XDG_CURRENT_DESKTOP",
+        "RPG_FILE_DIR", "RPG_CONF_DIR",
     ):
         value = os.environ.get(key)
         if value:
             envs.append(f"{key}={value}")
     home = os.environ.get("HOME", "/root")
-    envs.append(f"HOME={home}")
     root_home = "/root"
     envs.extend([
+        f"HOME={root_home}",
+        f"RPG_SESSION_HOME={home}",
         f"XDG_CONFIG_HOME={root_home}/.config",
         f"XDG_CACHE_HOME={root_home}/.cache",
         f"XDG_DATA_HOME={root_home}/.local/share",
@@ -318,9 +337,23 @@ def relaunch_as_root() -> int:
         return 1
 
 
-def prime_sudo(parent=None) -> str:
+def prime_sudo(parent=None, lang: str = "fr") -> str:
     """Prépare l'élévation. Retourne sudo, pkexec, none ou cancelled."""
     global _SUDO_ASKPASS, _SUDO_PASSFILE, _SUDO_TMPDIR, _SUDO_ATEXIT, _NO_SUDO
+
+    # Après un redémarrage de l'interface (changement de langue), réutilise
+    # l'askpass déjà préparé par le processus précédent.
+    if _SUDO_ASKPASS is None:
+        env_askpass = os.environ.get("SUDO_ASKPASS")
+        if env_askpass and Path(env_askpass).is_file():
+            _SUDO_ASKPASS = Path(env_askpass)
+            _SUDO_TMPDIR = _SUDO_ASKPASS.parent
+            passfile = _SUDO_TMPDIR / "pass"
+            if passfile.is_file():
+                _SUDO_PASSFILE = passfile
+            if not _SUDO_ATEXIT:
+                atexit.register(cleanup_sudo)
+                _SUDO_ATEXIT = True
 
     if _NO_SUDO:
         return "pkexec" if shutil.which("pkexec") else "none"
@@ -339,14 +372,14 @@ def prime_sudo(parent=None) -> str:
     if state == "nopass":
         return "sudo"
 
-    password = _ask_password(parent)
+    password = _ask_password(parent, lang)
     if password is None:
         if shutil.which("pkexec"):
             _NO_SUDO = True
             return "pkexec"
         return "cancelled"
     if not password:
-        show_error(parent, "Authentification", "Le mot de passe est vide.")
+        show_error(parent, i18n.tr(lang, "auth.title"), i18n.tr(lang, "auth.empty"))
         if shutil.which("pkexec"):
             _NO_SUDO = True
             return "pkexec"
@@ -373,7 +406,7 @@ def prime_sudo(parent=None) -> str:
         if shutil.which("pkexec"):
             _NO_SUDO = True
             return "pkexec"
-        show_error(parent, "Authentification", f"Impossible de préparer sudo :\n{exc}")
+        show_error(parent, i18n.tr(lang, "auth.title"), i18n.tr(lang, "auth.prep_fail", detail=exc))
         return "cancelled"
 
     _SUDO_TMPDIR = tmpdir
@@ -396,7 +429,7 @@ def prime_sudo(parent=None) -> str:
         if shutil.which("pkexec"):
             _NO_SUDO = True
             return "pkexec"
-        show_error(parent, "Authentification", f"sudo a échoué :\n{exc}")
+        show_error(parent, i18n.tr(lang, "auth.title"), i18n.tr(lang, "auth.failed", detail=exc))
         return "cancelled"
     if proc.returncode != 0:
         detail = (proc.stderr or proc.stdout or "").strip()
@@ -406,8 +439,8 @@ def prime_sudo(parent=None) -> str:
             return "pkexec"
         show_error(
             parent,
-            "Authentification",
-            "Mot de passe sudo refusé.\n\n" + detail,
+            i18n.tr(lang, "auth.title"),
+            i18n.tr(lang, "auth.refused", detail=detail),
         )
         return "cancelled"
     return "sudo"
@@ -687,15 +720,15 @@ def show_info(parent, title: str, text: str) -> None:
     dialog.destroy()
 
 
-def show_text(parent, title: str, text: str) -> None:
+def show_text(parent, title: str, text: str, lang: str = "fr") -> None:
     dialog = Gtk.Dialog(title=title, transient_for=parent, modal=True)
     dialog.set_default_size(900, 560)
-    dialog.add_button("Fermer", Gtk.ResponseType.CLOSE)
+    dialog.add_button(i18n.tr(lang, "common.close"), Gtk.ResponseType.CLOSE)
     area = dialog.get_content_area()
     view = Gtk.TextView()
     view.set_editable(False)
     view.set_monospace(True)
-    view.get_buffer().set_text(text or "(journal vide)")
+    view.get_buffer().set_text(text or i18n.tr(lang, "common.empty_log"))
     scrolled = Gtk.ScrolledWindow()
     scrolled.set_hexpand(True)
     scrolled.set_vexpand(True)
@@ -706,5 +739,5 @@ def show_text(parent, title: str, text: str) -> None:
     dialog.destroy()
 
 
-def open_log(parent, title: str, path: Path) -> None:
-    show_text(parent, title, tail_text(path, 2000))
+def open_log(parent, title: str, path: Path, lang: str = "fr") -> None:
+    show_text(parent, title, tail_text(path, 2000), lang)

@@ -201,8 +201,9 @@ Pour que l'interface graphique soit présente dans le live, installez les
 dépendances GTK3/PyGObject sur la machine source avant de construire l'ISO
 (`install` le fait automatiquement si un bureau est détecté).
 
-La première version de la GUI est en français ; les traductions seront ajoutées
-ensuite (la TUI reste disponible en 5 langues).
+La première version de la GUI est en français ; les traductions sont désormais
+disponibles en 5 langues (fr/en/es/de/pt), y compris le menu ⚙ et les
+dialogues. Le changement de langue redémarre automatiquement l'interface.
 
 Dépendances : `python3-gi` et `gir1.2-gtk-3.0` (Debian/Ubuntu),
 `python3-gobject` + `gtk3` (Fedora, openSUSE), `python-gobject` + `gtk3`
@@ -211,8 +212,9 @@ Dépendances : `python3-gi` et `gir1.2-gtk-3.0` (Debian/Ubuntu),
 #### Page de configuration
 
 La page par défaut est unique : configuration et création de l'image au même
-endroit. Les champs sont grisés pendant le build. Le menu ⚙ ne s'ouvre qu'au
-clic.
+endroit. Les champs sont grisés pendant le build. Le bouton principal devient
+**« Annuler... »** (rouge) pendant un build et permet de l'arrêter. Le menu ⚙
+ne s'ouvre qu'au clic.
 
 Elle reste volontairement simple :
 

@@ -27,7 +27,7 @@ rpg_live() {
 rpg_version() {
     local v
     v=$(cat "$RPG_FILE_DIR/VERSION" 2>/dev/null | head -n1)
-    [ -n "$v" ] || v="0.55"
+    [ -n "$v" ] || v="0.56"
     printf 'ResPinGuy %s\n' "$v"
 }
 
@@ -129,7 +129,8 @@ rpg_gui() {
             xauth="${XAUTHORITY:-$home/.Xauthority}"
         fi
 
-        envs=("HOME=$home" "USER=$target" "LOGNAME=$target" "XAUTHORITY=$xauth")
+        envs=("HOME=$home" "USER=$target" "LOGNAME=$target" "XAUTHORITY=$xauth"
+              "RPG_NO_ROOT_RELAUNCH=1")
         [ -n "$display" ] && envs+=("DISPLAY=$display")
         if [ -n "$uid" ] && [ -d "/run/user/$uid" ]; then
             envs+=("XDG_RUNTIME_DIR=/run/user/$uid"

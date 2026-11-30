@@ -50,6 +50,54 @@ allow_only_root() {
 }
 allow_only_root
 
+# Annulation depuis la GUI : un fichier témoin déclenche l'arrêt du build.
+RPG_CANCEL_FILE="${RPG_CANCEL_FILE:-}"
+RPG_CANCEL_WATCHER=""
+
+rpg_children() {
+    if command -v pgrep >/dev/null 2>&1; then
+        pgrep -P $$ 2>/dev/null
+    else
+        ps -o pid= --ppid $$ 2>/dev/null | tr -d ' '
+    fi
+}
+
+rpg_cancel_children() {
+    local child
+    for child in $(rpg_children); do
+        [ "$child" = "$$" ] && continue
+        kill -TERM "$child" 2>/dev/null || true
+    done
+    sleep 1
+    for child in $(rpg_children); do
+        [ "$child" = "$$" ] && continue
+        kill -KILL "$child" 2>/dev/null || true
+    done
+}
+
+rpg_cancel_cleanup() {
+    [ -n "$RPG_CANCEL_FILE" ] && rm -f "$RPG_CANCEL_FILE" 2>/dev/null || true
+}
+
+rpg_on_cancel_signal() {
+    echo "[ANNULATION] Arrêt du build demandé."
+    rpg_cancel_children
+    exit 130
+}
+
+if [ -n "$RPG_CANCEL_FILE" ]; then
+    trap rpg_cancel_cleanup EXIT
+    trap rpg_on_cancel_signal TERM INT
+    (
+        while [ ! -f "$RPG_CANCEL_FILE" ]; do sleep 0.5; done
+        echo "[ANNULATION] Demande d'annulation reçue."
+        kill -TERM $$ 2>/dev/null || true
+        sleep 5
+        kill -KILL $$ 2>/dev/null || true
+    ) &
+    RPG_CANCEL_WATCHER=$!
+fi
+
 cd /usr/share/ResPinGuy-File-Config/ || exit 1
 . ./respinguy-config || exit 1
 

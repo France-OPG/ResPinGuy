@@ -46,6 +46,8 @@ class ResPinGuyApp(Gtk.Application):
                 if rc == 0:
                     self.quit()
                     return
+                # Échec ou annulation : ne pas redemander à chaque redémarrage.
+                os.environ["RPG_NO_ROOT_RELAUNCH"] = "1"
             from .main_window import MainWindow
             self.window = MainWindow(self)
         self.window.connect("destroy", self._on_destroy)

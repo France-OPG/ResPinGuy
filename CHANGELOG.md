@@ -4,6 +4,21 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.56] - 2026-11-30
+
+### Ajouté
+- Pendant un build, le bouton principal devient **« Annuler... »** (rouge) et
+  permet d'arrêter le build en cours. Le script `respinguy-build` surveille un
+  fichier témoin et arrête proprement ses processus enfants.
+- Fermer la fenêtre pendant un build propose d'annuler et de quitter.
+
+### Corrigé
+- **Traductions de la GUI** : le menu ⚙, les libellés, les messages, les
+  dialogues (configuration avancée, langues, dépendances, mise à jour,
+  suppression), la progression et le journal suivent désormais la langue
+  choisie (fr/en/es/de/pt). L'interface redémarre automatiquement au
+  changement de langue.
+
 ## [0.55] - 2026-11-30
 
 ### Ajouté
