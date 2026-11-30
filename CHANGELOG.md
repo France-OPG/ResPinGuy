@@ -4,6 +4,13 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.58] - 2026-11-30
+
+### Modifié
+- Nouveau logo ResPinGuy (`ResPinGuy-BF.png`, fond transparent) intégré dans
+  `assets/respinguy.svg`, qui reste le nom d'icône utilisé par les raccourcis
+  et l'installateur.
+
 ## [0.57] - 2026-11-30
 
 ### Modifié
