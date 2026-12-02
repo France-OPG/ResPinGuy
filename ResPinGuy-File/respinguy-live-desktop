@@ -32,6 +32,20 @@ fi
 
 mkdir -p "$desktop_dir" 2>/dev/null || exit 0
 
+# Nom de l'installateur : valeur de la configuration avancée (GUI).
+RPG_CONF="/usr/share/ResPinGuy-File-Config/respinguy-config"
+INSTALLER_NAME=""
+if [ -f "$RPG_CONF" ]; then
+    INSTALLER_NAME=$(RPG_SOFT=1 bash -c \
+        'exit() { :; }; . "$1" >/dev/null 2>&1; printf "%s" "${RPG_INSTALLER_NAME:-}"' \
+        _ "$RPG_CONF" 2>/dev/null)
+fi
+[ -n "$INSTALLER_NAME" ] || INSTALLER_NAME="Installer l'OS"
+# Nom de fichier sûr pour le raccourci du bureau.
+SAFE_NAME="${INSTALLER_NAME//\//_}"
+SAFE_NAME="${SAFE_NAME//$'\n'/ }"
+[ -n "$SAFE_NAME" ] || SAFE_NAME="Installer l'OS"
+
 # PCManFM/LXDE : ne pas afficher la boite "script executable" pour les lanceurs.
 libfm_conf="$HOME/.config/libfm/libfm.conf"
 mkdir -p "$(dirname "$libfm_conf")" 2>/dev/null || true
@@ -81,12 +95,49 @@ if [ -f "$old_main" ] && grep -qE 'respinguy-gui-launch|Exec=/usr/bin/respinguy-
     echo "Ancienne icône principale retirée : $old_main"
 fi
 
+# Le raccourci système est masqué (NoDisplay=true) : il ne doit apparaître
+# dans le menu que sur le live. On crée donc une copie utilisateur visible,
+# avec le nom choisi dans la configuration avancée.
+src_entry="/usr/share/applications/respinguy-install-g.desktop"
+user_apps="$HOME/.local/share/applications"
+user_entry="$user_apps/respinguy-install-g.desktop"
+if [ -f "$src_entry" ]; then
+    mkdir -p "$user_apps" 2>/dev/null || true
+    clean_name="${INSTALLER_NAME//$'\n'/ }"
+    clean_name="${clean_name//$'\r'/}"
+    esc_name=$(printf '%s' "$clean_name" | sed 's/[\\&|]/\\&/g')
+    sed -e '/^Name=/d' \
+        -e '/^Name\[/d' \
+        -e '/^NoDisplay=/d' \
+        -e "/^\[Desktop Entry\]/a Name=$esc_name" \
+        -e '/^\[Desktop Entry\]/a NoDisplay=false' \
+        "$src_entry" > "$user_entry" 2>/dev/null || true
+    chmod 0644 "$user_entry" 2>/dev/null || true
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database -q "$user_apps" 2>/dev/null || true
+    fi
+fi
+
+# Retire les anciens raccourcis d'installation du bureau (ancien nom, etc.).
+for f in "$desktop_dir"/*.desktop; do
+    [ -f "$f" ] || continue
+    [ "$f" = "$desktop_dir/$SAFE_NAME.desktop" ] && continue
+    if grep -qE '^Exec=.*respinguy.*--install' "$f" 2>/dev/null; then
+        rm -f "$f" 2>/dev/null || true
+        echo "Ancien raccourci d'installation retiré : $f"
+    fi
+done
+
 # Une seule icône ResPinGuy est créée : l'installateur.
-place_icon "/usr/share/applications/respinguy-install-g.desktop" "Installer ResPinGuy.desktop"
+if [ -f "$user_entry" ]; then
+    place_icon "$user_entry" "$SAFE_NAME.desktop"
+else
+    place_icon "$src_entry" "$SAFE_NAME.desktop"
+fi
 
 if command -v notify-send >/dev/null 2>&1; then
     notify-send -i respinguy -a ResPinGuy \
-        "ResPinGuy" "L'installateur est disponible sur le bureau." 2>/dev/null || true
+        "$INSTALLER_NAME" "L'installateur est disponible sur le bureau." 2>/dev/null || true
 fi
 
 exit 0

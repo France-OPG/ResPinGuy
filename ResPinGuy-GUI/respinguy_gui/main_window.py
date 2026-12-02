@@ -21,6 +21,7 @@ from . import common, i18n  # noqa: E402
 DEFAULT_NAME = "ResPinGuy-Custom"
 DEFAULT_OUT = "/home/ResPinGuy"
 DEFAULT_ROOTDIR = "bin boot etc home lib lib64 opt root sbin srv usr var"
+DEFAULT_INSTALLER_NAME = "Installer l'OS"
 
 
 class ProcessDialog(Gtk.Dialog):
@@ -186,6 +187,14 @@ class AdvancedDialog(Gtk.Dialog):
         self.home_entry.set_text(cfg.get("home", "") or common.session_home())
         add_row(5, self.tr("adv.home"), self.home_entry)
 
+        self.installer_entry = Gtk.Entry()
+        self.installer_entry.set_hexpand(True)
+        self.installer_entry.set_text(
+            cfg.get("installer_name") or DEFAULT_INSTALLER_NAME
+        )
+        self.installer_entry.set_tooltip_text(self.tr("adv.installer_hint"))
+        add_row(6, self.tr("adv.installer_name"), self.installer_entry)
+
         area.pack_start(grid, False, False, 0)
 
         detect = Gtk.Button(label=self.tr("adv.detect"))
@@ -242,6 +251,9 @@ class AdvancedDialog(Gtk.Dialog):
             rootdir=self.rootdir_entry.get_text().strip(),
             mode=self.mode_combo.get_active_id() or "none",
             home=self.home_entry.get_text().strip(),
+            installer_name=(
+                self.installer_entry.get_text().strip() or DEFAULT_INSTALLER_NAME
+            ),
         )
         return cfg
 
@@ -283,7 +295,9 @@ class MainWindow(Gtk.ApplicationWindow):
     def __init__(self, app=None):
         super().__init__(application=app) if app else super().__init__()
         self.set_title(f"ResPinGuy {common.read_version()}")
-        self.set_default_size(960, 720)
+        self.set_default_size(700, 460)
+        self.set_size_request(640, 400)
+        self.set_position(Gtk.WindowPosition.CENTER)
         self.set_icon_name("respinguy")
 
         self.build_proc: subprocess.Popen | None = None
@@ -294,6 +308,8 @@ class MainWindow(Gtk.ApplicationWindow):
         self.build_cancelled = False
         self.build_cancel_file: Path | None = None
         self.build_fh = None
+        self.build_log_offset = 0
+        self.build_scrolled: Gtk.ScrolledWindow | None = None
         self.cfg: dict[str, str] = {}
         self.lang = "fr"
         try:
@@ -610,6 +626,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.cfg.setdefault("mode", "none")
         self.cfg.setdefault("home", "")
         self.cfg.setdefault("lang", "fr")
+        self.cfg.setdefault("installer_name", DEFAULT_INSTALLER_NAME)
         if not self.cfg.get("kernel") or not self.cfg.get("vmlinuz"):
             try:
                 data = common.detect_kernel()
@@ -632,6 +649,7 @@ class MainWindow(Gtk.ApplicationWindow):
         cfg.setdefault("vmlinuz", "")
         cfg.setdefault("initrd", "")
         cfg.setdefault("lang", "fr")
+        cfg.setdefault("installer_name", DEFAULT_INSTALLER_NAME)
 
         old_mode = cfg.get("mode", "none")
         if self.home_switch.get_active():
@@ -734,14 +752,58 @@ class MainWindow(Gtk.ApplicationWindow):
 
         self.build_view = Gtk.TextView()
         self.build_view.set_editable(False)
+        self.build_view.set_cursor_visible(False)
         self.build_view.set_monospace(True)
         self.build_buffer = self.build_view.get_buffer()
-        scrolled = Gtk.ScrolledWindow()
-        scrolled.set_hexpand(True)
-        scrolled.set_vexpand(True)
-        scrolled.add(self.build_view)
-        outer.pack_start(scrolled, True, True, 0)
+        self.build_scrolled = Gtk.ScrolledWindow()
+        self.build_scrolled.set_hexpand(True)
+        self.build_scrolled.set_vexpand(True)
+        self.build_scrolled.add(self.build_view)
+        outer.pack_start(self.build_scrolled, True, True, 0)
         return outer
+
+    def _scroll_log_end(self) -> bool:
+        if self.build_scrolled is None:
+            return False
+        adj = self.build_scrolled.get_vadjustment()
+        adj.set_value(max(0.0, adj.get_upper() - adj.get_page_size()))
+        return False
+
+    def _append_log(self):
+        """Ajoute uniquement les nouvelles lignes, sans déplacer la vue si
+        l'utilisateur a remonté le journal."""
+        if not self.build_log or self.build_scrolled is None:
+            return
+        try:
+            with open(self.build_log, "rb") as fh:
+                fh.seek(self.build_log_offset)
+                data = fh.read()
+        except OSError:
+            return
+        if not data:
+            return
+        self.build_log_offset += len(data)
+        text = data.decode("utf-8", errors="replace")
+
+        adj = self.build_scrolled.get_vadjustment()
+        at_bottom = adj.get_value() >= (
+            adj.get_upper() - adj.get_page_size() - 8
+        )
+        self.build_buffer.insert(self.build_buffer.get_end_iter(), text)
+
+        # Limite la mémoire du journal.
+        count = self.build_buffer.get_char_count()
+        if count > 400000:
+            cut = self.build_buffer.get_iter_at_offset(count - 300000)
+            self.build_buffer.delete(self.build_buffer.get_start_iter(), cut)
+
+        if at_bottom:
+            GLib.idle_add(self._scroll_log_end)
+
+    def _reset_log(self):
+        self.build_log_offset = 0
+        self.build_buffer.set_text("")
+        self.build_log_text = ""
 
     def _set_percent(self, pct: int):
         pct = max(0, min(100, int(pct)))
@@ -854,6 +916,7 @@ class MainWindow(Gtk.ApplicationWindow):
             return
         self.build_running = True
         self.build_log_text = ""
+        self._reset_log()
         self._set_building(True)
         self.build_progress.set_fraction(0.0)
         self._set_percent(0)
@@ -896,13 +959,7 @@ class MainWindow(Gtk.ApplicationWindow):
         self.build_progress.set_fraction(pct / 100.0)
         self._set_percent(pct)
         self.build_step.set_text(msg)
-        if self.build_log:
-            text = common.tail_text(self.build_log, 200)
-            if text != self.build_log_text:
-                self.build_log_text = text
-                self.build_buffer.set_text(text)
-                end = self.build_buffer.get_end_iter()
-                self.build_view.scroll_to_iter(end, 0.0, False, 0.0, 1.0)
+        self._append_log()
         if self.build_proc.poll() is None:
             return True
         self.build_running = False

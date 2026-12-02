@@ -213,6 +213,7 @@ mkdir -p /respinguy-build-dir/isolinux
 
 # Archive du /etc d'origine : l'installateur la restaure sur le disque cible
 # (le /etc du live contient un fstab tmpfs, des services masqués, etc.)
+rpg_step 5 "Sauvegarde du /etc d'origine"
 echo "Sauvegarde du /etc d'origine pour l'installateur..."
 if tar --help 2>&1 | grep -q -- '--xattrs'; then
     tar -C / -cpf /respinguy-build-dir/LiveOS/etc-original.tar --xattrs --acls etc 2>/dev/null \
@@ -276,7 +277,24 @@ rpg_step 30 "Préparation du /etc live"
 RPG_ETC_ROOT=$(mktemp -d /tmp/rpg-live.XXXXXX)
 RPG_ETC_TMP="$RPG_ETC_ROOT/etc"
 mkdir -p "$RPG_ETC_TMP"
-cp -a /etc/. "$RPG_ETC_TMP/"
+
+ETC_TOTAL=$(du -sb /etc 2>/dev/null | cut -f1)
+case "$ETC_TOTAL" in ''|*[!0-9]*) ETC_TOTAL=1;; esac
+cp -a /etc/. "$RPG_ETC_TMP/" &
+RPG_CP_PID=$!
+ETC_LAST=-1
+while kill -0 "$RPG_CP_PID" 2>/dev/null; do
+    sleep 0.5
+    ETC_SIZE=$(du -sb "$RPG_ETC_TMP" 2>/dev/null | cut -f1)
+    case "$ETC_SIZE" in ''|*[!0-9]*) ETC_SIZE=0;; esac
+    ETC_PCT=$((ETC_SIZE * 100 / ETC_TOTAL))
+    [ "$ETC_PCT" -gt 100 ] && ETC_PCT=100
+    if [ "$ETC_PCT" != "$ETC_LAST" ]; then
+        ETC_LAST=$ETC_PCT
+        rpg_step $((30 + ETC_PCT * 14 / 100)) "Préparation du /etc live : $ETC_PCT %"
+    fi
+done
+wait "$RPG_CP_PID" || { echo "[ERREUR] Copie de /etc impossible."; exit 1; }
 
 cat > "$RPG_ETC_TMP/fstab" << 'FSTABEOF'
 # /etc/fstab - ResPinGuy Live
@@ -546,6 +564,12 @@ if [ -z "$SQSFDIR" ]; then
     exit 1
 fi
 
+MKSQUASHFS_PROGRESS=()
+if mksquashfs -help 2>&1 | grep -q -- '-progress'; then
+    MKSQUASHFS_PROGRESS=(-progress)
+fi
+
+RPG_SQ_PCT=-1
 mksquashfs $SQSFDIR /respinguy-build-dir/LiveOS/squashfs.img \
     -comp xz \
     -b 1024K \
@@ -553,6 +577,7 @@ mksquashfs $SQSFDIR /respinguy-build-dir/LiveOS/squashfs.img \
     -keep-as-directory \
     -noappend \
     -wildcards \
+    "${MKSQUASHFS_PROGRESS[@]}" \
     -e "proc/*"  "proc/.*" \
     -e "run/*"   "run/.*" \
     -e "tmp/*"   "tmp/.*" \
@@ -569,9 +594,29 @@ mksquashfs $SQSFDIR /respinguy-build-dir/LiveOS/squashfs.img \
     -e "lib/systemd/system/nftables*" \
     -e "usr/sbin/nft" \
     -e "lib/systemd/system/keyboard-setup*" \
-    -e "lib/systemd/system/systemd-networkd-wait-online*"
+    -e "lib/systemd/system/systemd-networkd-wait-online*" \
+    2>&1 | tr '\r' '\n' | while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        pct=""
+        if [[ $line =~ \[[^]]*\][[:space:]]*([0-9]+)/([0-9]+)[[:space:]]+([0-9]+)% ]]; then
+            pct="${BASH_REMATCH[3]}"
+        elif [[ $line =~ \[[^]]*\][[:space:]]*([0-9]+)/([0-9]+) ]]; then
+            cur=$((10#${BASH_REMATCH[1]}))
+            tot=$((10#${BASH_REMATCH[2]}))
+            [ "$tot" -gt 0 ] && pct=$((cur * 100 / tot))
+        fi
+        if [ -n "$pct" ]; then
+            pct=$((10#$pct))
+            if [ "$pct" != "$RPG_SQ_PCT" ]; then
+                RPG_SQ_PCT="$pct"
+                rpg_step $((45 + pct * 37 / 100)) "Création du squashfs : $pct %"
+            fi
+        else
+            printf '%s\n' "$line"
+        fi
+    done
 
-SQUASHFS_RESULT=$?
+SQUASHFS_RESULT=${PIPESTATUS[0]}
 rm -rf "$RPG_ETC_ROOT"
 
 if [ $SQUASHFS_RESULT -ne 0 ]; then
@@ -579,7 +624,7 @@ if [ $SQUASHFS_RESULT -ne 0 ]; then
     exit 1
 fi
 
-rpg_step 60 "Squashfs créé : $(du -sh /respinguy-build-dir/LiveOS/squashfs.img | cut -f1)"
+rpg_step 83 "Squashfs créé : $(du -sh /respinguy-build-dir/LiveOS/squashfs.img | cut -f1)"
 sleep 1
 
 if [ -n "$RPGCONFIGUSER" ]; then
@@ -587,7 +632,7 @@ if [ -n "$RPGCONFIGUSER" ]; then
 fi
 
 #_____________________________________________________________________________________________
-rpg_step 70 "Préparation de l'initrd"
+rpg_step 85 "Préparation de l'initrd"
 USE_INITRD=0
 if [ -n "${INITRD-}" ] && [ ! -f "$INITRD" ]; then
     echo "[ATTENTION] Initrd introuvable : $INITRD"
@@ -596,7 +641,7 @@ if rpg_initrd_usable "${INITRD-}"; then
     cp "$INITRD" /respinguy-build-dir/initrd \
         || { echo "[ERREUR] Copie de l'initrd impossible."; exit 1; }
     USE_INITRD=1
-    rpg_step 75 "Initrd système utilisé : $(basename "$INITRD")"
+    rpg_step 86 "Initrd système utilisé : $(basename "$INITRD")"
 elif [ -n "${INITRD-}" ] && [ -f "$INITRD" ]; then
     echo "[ATTENTION] L'initrd fourni ne contient pas dmsquash-live : génération avec dracut."
 fi
@@ -608,17 +653,17 @@ if [ "$USE_INITRD" -eq 0 ]; then
         echo "         Ou installez dracut-live, puis : respinguy -dep"
         exit 1
     fi
-    rpg_step 70 "Création de l'initrd (dracut)"
+    rpg_step 85 "Création de l'initrd (dracut)"
     dracut -N -a dmsquash-live --kver "$KERNEL" /respinguy-build-dir/initrd --force
     if [ $? -ne 0 ]; then echo "[ERREUR] Échec de la création de l'initrd."; exit 1; fi
 fi
-rpg_step 80 "Initrd prêt : $(du -sh /respinguy-build-dir/initrd | cut -f1)"
+rpg_step 89 "Initrd prêt : $(du -sh /respinguy-build-dir/initrd | cut -f1)"
 sleep 1
 
 #_____________________________________________________________________________________________
 # Demarrage UEFI (GRUB)
 if [ "$RPG_UEFI" -eq 1 ]; then
-    rpg_step 85 "Préparation du démarrage UEFI"
+    rpg_step 91 "Préparation du démarrage UEFI"
     mkdir -p /respinguy-build-dir/boot
     cat > /respinguy-build-dir/grub.cfg <<EOF
 set timeout=30
@@ -665,12 +710,15 @@ fi
 sleep 1
 
 #_____________________________________________________________________________________________
-rpg_step 90 "Création de l'image ISO"
+rpg_step 93 "Création de l'image ISO"
 cd / || exit 1
+ISO_FILE="$RPGHOME/$RPGBUILDNAME-$ARCH.iso"
 XORRISO_UEFI=()
 if [ "$RPG_UEFI" -eq 1 ]; then
     XORRISO_UEFI=(-eltorito-alt-boot -e boot/efi.img -no-emul-boot -isohybrid-gpt-basdat)
 fi
+ISO_TOTAL=$(du -sb /respinguy-build-dir 2>/dev/null | cut -f1)
+case "$ISO_TOTAL" in ''|*[!0-9]*) ISO_TOTAL=1;; esac
 xorriso -as mkisofs \
     -r -J -joliet-long -l -iso-level 3 -cache-inodes \
     -isohybrid-mbr /usr/share/ResPinGuy-File/fichier/isohdpfx.bin \
@@ -678,15 +726,31 @@ xorriso -as mkisofs \
     -b isolinux/isolinux.bin -c isolinux/boot.cat \
     -no-emul-boot -boot-load-size 4 -boot-info-table \
     "${XORRISO_UEFI[@]}" \
-    -o "$RPGHOME/$RPGBUILDNAME-$ARCH.iso" \
-    /respinguy-build-dir/
+    -o "$ISO_FILE" \
+    /respinguy-build-dir/ &
+XORRISO_PID=$!
+ISO_LAST=-1
+while kill -0 "$XORRISO_PID" 2>/dev/null; do
+    sleep 1
+    ISO_SIZE=$(stat -c %s "$ISO_FILE" 2>/dev/null || echo 0)
+    case "$ISO_SIZE" in ''|*[!0-9]*) ISO_SIZE=0;; esac
+    ISO_PCT=$((ISO_SIZE * 100 / ISO_TOTAL))
+    [ "$ISO_PCT" -gt 100 ] && ISO_PCT=100
+    if [ "$ISO_PCT" != "$ISO_LAST" ]; then
+        ISO_LAST=$ISO_PCT
+        rpg_step $((93 + ISO_PCT * 6 / 100)) "Création de l'image ISO : $ISO_PCT %"
+    fi
+done
+wait "$XORRISO_PID"
+ISO_RESULT=$?
 
-if [ $? -ne 0 ]; then echo "[ERREUR] Échec de la création de l'ISO."; exit 1; fi
+if [ $ISO_RESULT -ne 0 ]; then echo "[ERREUR] Échec de la création de l'ISO."; exit 1; fi
 
+rpg_step 99 "Finalisation de l'image"
 clear
 echo "_ _ _"
 rpg_step 100 "Build terminé avec succès !"
-echo "ISO : $RPGHOME/$RPGBUILDNAME-$ARCH.iso"
+echo "ISO : $ISO_FILE"
 echo "Taille : $(du -sh "$RPGHOME/$RPGBUILDNAME-$ARCH.iso" | cut -f1)"
 if [ "$RPG_UEFI" -eq 1 ]; then
     echo "Demarrage : BIOS + UEFI"

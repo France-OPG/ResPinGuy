@@ -1,8 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Installer ResPinGuy
-Comment=Install the live system to a disk
+Name=Installer l'OS
+Comment=Installer le système live sur un disque
 Exec=/usr/bin/respinguy -g --install
 Icon=respinguy
 Terminal=false
 Categories=System;
+NoDisplay=true

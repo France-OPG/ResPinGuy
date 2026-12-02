@@ -22,6 +22,7 @@ from . import i18n  # noqa: E402
 
 APP_ID = "fr.fopg.respinguy"
 APP_NAME = "ResPinGuy"
+DEFAULT_INSTALLER_NAME = "Installer l'OS"
 
 FILE_DIR = Path(os.environ.get("RPG_FILE_DIR", "/usr/share/ResPinGuy-File"))
 CONF_DIR = Path(os.environ.get("RPG_CONF_DIR", "/usr/share/ResPinGuy-File-Config"))
@@ -139,9 +140,9 @@ assistant .sidebar label { color: #ffb516; }
 def read_version() -> str:
     try:
         text = (FILE_DIR / "VERSION").read_text(encoding="utf-8").strip()
-        return text or "0.58"
+        return text or "0.59"
     except OSError:
-        return "0.58"
+        return "0.59"
 
 
 def session_home() -> str:
@@ -493,17 +494,18 @@ export RPG_SOFT=1
 . "$1" >/dev/null 2>&1
 printf '%s\0' \
   "${RPGBUILDNAME-}" "${RPGHOME-}" "${KERNEL-}" "${ARCH-}" "${VMLINUZ-}" "${INITRD-}" \
-  "${ROOTDIR-}" "${RPGCONFIGUSER-}" "${RPGCONFIGUSERPERS-}" "${HOME-}" "${RPG_LANG-}"
+  "${ROOTDIR-}" "${RPGCONFIGUSER-}" "${RPGCONFIGUSERPERS-}" "${HOME-}" "${RPG_LANG-}" \
+  "${RPG_INSTALLER_NAME-}"
 """
     rc, out, err = run_capture(["bash", "-c", script, "bash", str(CONF_FILE)])
     values = out.split("\0")
-    if rc != 0 or len(values) < 11:
+    if rc != 0 or len(values) < 12:
         raise RuntimeError(err.strip() or "Impossible de lire la configuration.")
     keys = [
         "name", "out", "kernel", "arch", "vmlinuz", "initrd", "rootdir",
-        "config_user", "config_pers", "home", "lang",
+        "config_user", "config_pers", "home", "lang", "installer_name",
     ]
-    cfg = dict(zip(keys, values[:11]))
+    cfg = dict(zip(keys, values[:12]))
     if cfg["config_pers"]:
         cfg["mode"] = "pers"
     elif cfg["config_user"]:
@@ -514,6 +516,8 @@ printf '%s\0' \
         cfg["home"] = ""
     if cfg["lang"] not in LANG_NAMES:
         cfg["lang"] = "fr"
+    if not cfg.get("installer_name"):
+        cfg["installer_name"] = DEFAULT_INSTALLER_NAME
     return cfg
 
 
@@ -549,6 +553,7 @@ def write_config(cfg: dict[str, str]) -> None:
         f"RPGBUILDNAME={_shell_quote(cfg.get('name', ''))}",
         f"RPGHOME={_shell_quote(cfg.get('out', ''))}",
         f"RPG_LANG={_shell_quote(cfg.get('lang', 'fr'))}",
+        f"RPG_INSTALLER_NAME={_shell_quote(cfg.get('installer_name') or DEFAULT_INSTALLER_NAME)}",
     ]
     mode = cfg.get("mode", "none")
     if mode == "iso":

@@ -4,6 +4,27 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.59] - 2026-12-02
+
+### Modifié
+- La fenêtre s'ouvre **centrée** et en **taille minimale** (700 × 460).
+- Journal du build : ajout incrémental des lignes, défilement automatique
+  uniquement si l'utilisateur est déjà en bas. Remonter dans les logs ne
+  provoque plus de saut à chaque nouvelle ligne.
+- Progression beaucoup plus précise : pourcentage réel de `mksquashfs` pendant
+  la création du squashfs, avancement de la copie de `/etc`, et progression de
+  la création de l'ISO calculée sur la taille écrite.
+
+### Ajouté
+- Champ **« Nom de l'installeur (live) »** dans la Configuration avancée
+  (défaut : `Installer l'OS`).
+
+### Corrigé
+- L'icône « Installer l'OS » n'apparaît dans le menu qu'en **mode live**
+  (`NoDisplay=true` sur le système installé, entrée visible créée par le live).
+- Le nom de l'icône et du raccourci de bureau du live suit la configuration
+  avancée.
+
 ## [0.58] - 2026-11-30
 
 ### Modifié

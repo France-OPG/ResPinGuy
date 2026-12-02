@@ -179,7 +179,8 @@ Limites physiques :
 
 - sur un système installé : configuration et création de l'ISO ;
 - en live : installateur graphique uniquement (comme la TUI) ;
-- une icône « Installer ResPinGuy » est placée sur le bureau du live ;
+- une icône « Installer l'OS » est placée sur le bureau du live ; son nom est
+  réglable dans la Configuration avancée ;
 - si GTK3/PyGObject est absent, l'interface texte reste disponible.
 
 Les actions privilégiées utilisent `sudo` (live, sans mot de passe) ou `pkexec`
@@ -244,7 +245,8 @@ La configuration avancée permet de régler :
 - le chemin de `vmlinuz` ;
 - le chemin de l'initrd ;
 - les dossiers inclus dans le squashfs ;
-- le mode `/home` (aucun, ISO, persistance) et le dossier à inclure.
+- le mode `/home` (aucun, ISO, persistance) et le dossier à inclure ;
+- le nom de l'installeur affiché dans le live (défaut : `Installer l'OS`).
 
 Le bouton de détection utilise `respinguy-kernel-detect` : il lit
 `/etc/os-release` et cherche le noyau et l'initrd dans `/boot` ou à la racine,
@@ -258,7 +260,7 @@ utilisable manquent.
 ### Installateur (live uniquement)
 
 Depuis le live, `install` lance l'installateur texte et `install -g`
-l'installateur graphique (ou l'icône « Installer ResPinGuy » du bureau).
+l'installateur graphique (ou l'icône « Installer l'OS » du bureau et du menu).
 Hors live, `install` reste la commande système standard (coreutils) : le
 détournement n'agit qu'en mode live.
 
