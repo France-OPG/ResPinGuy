@@ -27,7 +27,7 @@ rpg_live() {
 rpg_version() {
     local v
     v=$(cat "$RPG_FILE_DIR/VERSION" 2>/dev/null | head -n1)
-    [ -n "$v" ] || v="0.60"
+    [ -n "$v" ] || v="0.61"
     printf 'ResPinGuy %s\n' "$v"
 }
 

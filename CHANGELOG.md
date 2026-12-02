@@ -4,6 +4,12 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.61] - 2026-12-02
+
+### Modifié
+- README : logo ResPinGuy rétabli avec l'URL à jour du site
+  (`ResPinGuy-512.png`).
+
 ## [0.60] - 2026-12-02
 
 ### Modifié
