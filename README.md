@@ -1,8 +1,6 @@
 # ResPinGuy
 ## Créer une image ISO de son système Linux.
 
-![ResPinGuy](https://respinguy.fopg.fr/logo-img-theme/logo/ResPinGuy-BF.png)
-
 ### Dépendances
 
 - git

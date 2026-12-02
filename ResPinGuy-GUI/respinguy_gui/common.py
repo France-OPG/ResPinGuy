@@ -140,9 +140,9 @@ assistant .sidebar label { color: #ffb516; }
 def read_version() -> str:
     try:
         text = (FILE_DIR / "VERSION").read_text(encoding="utf-8").strip()
-        return text or "0.59"
+        return text or "0.60"
     except OSError:
-        return "0.59"
+        return "0.60"
 
 
 def session_home() -> str:

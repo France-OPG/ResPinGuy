@@ -4,6 +4,11 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.60] - 2026-12-02
+
+### Modifié
+- README : suppression du logo distant en tête du fichier.
+
 ## [0.59] - 2026-12-02
 
 ### Modifié
