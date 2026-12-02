@@ -6,6 +6,7 @@ from __future__ import annotations
 import atexit
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -140,14 +141,113 @@ assistant .sidebar label { color: #ffb516; }
 def read_version() -> str:
     try:
         text = (FILE_DIR / "VERSION").read_text(encoding="utf-8").strip()
-        return text or "0.61"
+        return text or "0.62"
     except OSError:
-        return "0.61"
+        return "0.62"
 
 
 def session_home() -> str:
     """Dossier personnel de l'utilisateur de session (même si la GUI est root)."""
     return os.environ.get("RPG_SESSION_HOME") or str(Path.home())
+
+
+def image_name() -> str:
+    """Nom de l'image tel que défini dans la configuration."""
+    try:
+        return read_config().get("name") or "ResPinGuy"
+    except Exception:  # noqa: BLE001
+        return "ResPinGuy"
+
+
+INSTALLER_ICON_DIR = Path(os.environ.get("RPG_ICON_DIR", "/var/lib/respinguy"))
+
+
+def installer_icon_path() -> str:
+    """Icône personnalisée de l'installateur, ou chaîne vide si aucune."""
+    # 1. Chemin choisi dans la configuration (machine source).
+    try:
+        chosen = Path(read_config().get("installer_icon") or "")
+        if chosen.is_file():
+            return str(chosen)
+    except Exception:  # noqa: BLE001
+        pass
+    # 2. Icône copiée dans le live au moment du build.
+    try:
+        ext = (INSTALLER_ICON_DIR / "installer-icon.ext").read_text(
+            encoding="utf-8", errors="ignore"
+        ).strip()
+        if ext:
+            baked = INSTALLER_ICON_DIR / f"installer-icon.{ext}"
+            if baked.is_file():
+                return str(baked)
+    except OSError:
+        pass
+    return ""
+
+
+def detect_grub_background() -> str:
+    """Cherche l'image de fond utilisée par le GRUB du système."""
+    candidates: list[str] = []
+    theme = ""
+
+    try:
+        default = Path("/etc/default/grub").read_text(
+            encoding="utf-8", errors="ignore"
+        )
+    except OSError:
+        default = ""
+    for line in default.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("GRUB_BACKGROUND="):
+            candidates.append(line.split("=", 1)[1].strip().strip("\"'"))
+        elif line.startswith("GRUB_THEME="):
+            theme = line.split("=", 1)[1].strip().strip("\"'")
+
+    if theme:
+        theme_txt = Path(theme) / "theme.txt"
+        try:
+            content = theme_txt.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            content = ""
+        for line in content.splitlines():
+            if "desktop-image" not in line:
+                continue
+            value = line.split(":", 1)[-1].strip().strip("\"'")
+            if value:
+                candidates.append(str(Path(theme) / value))
+
+    for cfg in (
+        "/boot/grub/grub.cfg",
+        "/boot/grub2/grub.cfg",
+    ):
+        try:
+            content = Path(cfg).read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        for line in content.splitlines():
+            match = re.search(
+                r'(?:set\s+)?background_image\s*[= ]\s*"?([^"\s]+)"?', line
+            )
+            if match:
+                candidates.append(match.group(1))
+
+    for base in ("/boot/grub/themes", "/usr/share/grub/themes"):
+        try:
+            candidates.extend(
+                str(path) for path in sorted(Path(base).glob("*/background.*"))
+            )
+        except OSError:
+            pass
+
+    for candidate in candidates:
+        try:
+            if candidate and Path(candidate).is_file():
+                return candidate
+        except OSError:
+            continue
+    return ""
 
 
 def is_live() -> bool:
@@ -495,17 +595,18 @@ export RPG_SOFT=1
 printf '%s\0' \
   "${RPGBUILDNAME-}" "${RPGHOME-}" "${KERNEL-}" "${ARCH-}" "${VMLINUZ-}" "${INITRD-}" \
   "${ROOTDIR-}" "${RPGCONFIGUSER-}" "${RPGCONFIGUSERPERS-}" "${HOME-}" "${RPG_LANG-}" \
-  "${RPG_INSTALLER_NAME-}"
+  "${RPG_INSTALLER_NAME-}" "${RPG_INSTALLER_ICON-}" "${RPG_BOOT_IMAGE-}"
 """
     rc, out, err = run_capture(["bash", "-c", script, "bash", str(CONF_FILE)])
     values = out.split("\0")
-    if rc != 0 or len(values) < 12:
+    if rc != 0 or len(values) < 14:
         raise RuntimeError(err.strip() or "Impossible de lire la configuration.")
     keys = [
         "name", "out", "kernel", "arch", "vmlinuz", "initrd", "rootdir",
         "config_user", "config_pers", "home", "lang", "installer_name",
+        "installer_icon", "boot_image",
     ]
-    cfg = dict(zip(keys, values[:12]))
+    cfg = dict(zip(keys, values[:14]))
     if cfg["config_pers"]:
         cfg["mode"] = "pers"
     elif cfg["config_user"]:
@@ -564,6 +665,11 @@ def write_config(cfg: dict[str, str]) -> None:
         lines.append(f"HOME={_shell_quote(cfg['home'])}")
     for key, var in (("kernel", "KERNEL"), ("vmlinuz", "VMLINUZ"),
                      ("initrd", "INITRD"), ("rootdir", "ROOTDIR")):
+        value = cfg.get(key, "").strip()
+        if value:
+            lines.append(f"{var}={_shell_quote(value)}")
+    for key, var in (("installer_icon", "RPG_INSTALLER_ICON"),
+                     ("boot_image", "RPG_BOOT_IMAGE")):
         value = cfg.get(key, "").strip()
         if value:
             lines.append(f"{var}={_shell_quote(value)}")

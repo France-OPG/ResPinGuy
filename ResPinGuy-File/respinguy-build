@@ -130,6 +130,25 @@ if [ -n "$RPGCONFIGUSER" ] && [ -n "$RPGCONFIGUSERPERS" ]; then
     echo "[ERREUR] RPGCONFIGUSER et RPGCONFIGUSERPERS ne peuvent pas être définis ensemble."; exit 1
 fi
 
+# Icône personnalisée de l'installateur : copiée dans le système live.
+RPG_ICON_DIR="/var/lib/respinguy"
+mkdir -p "$RPG_ICON_DIR" 2>/dev/null || true
+rm -f "$RPG_ICON_DIR"/installer-icon.* 2>/dev/null || true
+if [ -n "${RPG_INSTALLER_ICON-}" ] && [ -f "$RPG_INSTALLER_ICON" ]; then
+    RPG_ICON_EXT="${RPG_INSTALLER_ICON##*.}"
+    RPG_ICON_EXT=$(printf '%s' "$RPG_ICON_EXT" | tr '[:upper:]' '[:lower:]')
+    case "$RPG_ICON_EXT" in
+        png|svg|jpg|jpeg|webp) ;;
+        *) RPG_ICON_EXT="png" ;;
+    esac
+    if cp -f "$RPG_INSTALLER_ICON" "$RPG_ICON_DIR/installer-icon.$RPG_ICON_EXT" 2>/dev/null; then
+        printf '%s\n' "$RPG_ICON_EXT" > "$RPG_ICON_DIR/installer-icon.ext"
+        echo "[INFO] Icône installateur : $RPG_INSTALLER_ICON"
+    fi
+elif [ -n "${RPG_INSTALLER_ICON-}" ]; then
+    echo "[ATTENTION] Icône installateur introuvable : $RPG_INSTALLER_ICON"
+fi
+
 #_____________________________________________________________________________________________
 # Preparation du demarrage (BIOS + UEFI)
 
@@ -137,6 +156,8 @@ fi
 ISOLABEL=$(printf '%s' "$RPGBUILDNAME" | tr '[:lower:]' '[:upper:]' | sed 's/[^A-Z0-9_]/_/g')
 ISOLABEL=${ISOLABEL:0:32}
 [ -n "$ISOLABEL" ] || ISOLABEL="RESPINGUY"
+# Nom affiché dans les menus de démarrage (sans guillemets).
+MENU_NAME=$(printf '%s' "$RPGBUILDNAME" | tr -d '"$`')
 
 # Arguments communs a tous les menus de demarrage
 BOOTARGS="root=live:CDLABEL=$ISOLABEL rd.live.image rd.live.dir=LiveOS rd.live.squashimg=squashfs.img rd.live.overlay.overlayfs=1 selinux=0 apparmor=0"
@@ -224,31 +245,90 @@ fi
 
 rpg_step 10 "Préparation de l'arborescence"
 cp -r /usr/share/ResPinGuy-File/fichier/iso/isolinux/. /respinguy-build-dir/isolinux/
-cp /usr/share/ResPinGuy-File-Config/bootimg.png /respinguy-build-dir/isolinux/
 
-# Menu BIOS genere avec le label de l'ISO
+# Image de fond du menu de démarrage (GRUB et, si possible, ISOLINUX).
+BOOT_IMG_SRC=""
+if [ -n "${RPG_BOOT_IMAGE-}" ] && [ -f "$RPG_BOOT_IMAGE" ]; then
+    case "${RPG_BOOT_IMAGE##*.}" in
+        png|PNG|jpg|JPG|jpeg|JPEG) BOOT_IMG_SRC="$RPG_BOOT_IMAGE" ;;
+    esac
+fi
+if [ -z "$BOOT_IMG_SRC" ] || [ ! -f "$BOOT_IMG_SRC" ]; then
+    BOOT_IMG_SRC="/usr/share/ResPinGuy-File-Config/bootimg-rpg.png"
+fi
+BOOT_IMG_OK=0
+if [ -f "$BOOT_IMG_SRC" ]; then
+    if cp -f "$BOOT_IMG_SRC" /respinguy-build-dir/isolinux/bootimg.png 2>/dev/null; then
+        cp -f "$BOOT_IMG_SRC" /respinguy-build-dir/bootimg-rpg.png 2>/dev/null || true
+        BOOT_IMG_OK=1
+        echo "[INFO] Image de démarrage : $BOOT_IMG_SRC"
+    fi
+else
+    echo "[ATTENTION] Image de démarrage introuvable : $BOOT_IMG_SRC"
+fi
+
+# Memtest86+ (facultatif, selon les paquets installés)
+MEMTEST_BIOS=""
+for f in /boot/memtest86+.bin /boot/memtest86+x64.bin \
+         /boot/memtest86+_multiboot.bin \
+         /usr/lib/memtest86+/memtest.bin /usr/share/memtest86+/memtest.bin; do
+    [ -f "$f" ] && { MEMTEST_BIOS="$f"; break; }
+done
+MEMTEST_EFI=""
+for f in /boot/memtest86+x64.efi /boot/memtest64.efi \
+         /usr/lib/memtest86+/memtest.efi /usr/share/memtest86+/memtest.efi; do
+    [ -f "$f" ] && { MEMTEST_EFI="$f"; break; }
+done
+if [ -n "$MEMTEST_BIOS" ]; then
+    cp -f "$MEMTEST_BIOS" /respinguy-build-dir/isolinux/memtest 2>/dev/null \
+        || MEMTEST_BIOS=""
+fi
+if [ -n "$MEMTEST_EFI" ]; then
+    cp -f "$MEMTEST_EFI" /respinguy-build-dir/memtest.efi 2>/dev/null \
+        || MEMTEST_EFI=""
+fi
+if [ -z "$MEMTEST_BIOS" ] && [ -z "$MEMTEST_EFI" ]; then
+    echo "[INFO] Memtest86+ non installé : entrée mémoire ignorée."
+fi
+
+# Menu BIOS genere avec le label et le nom de l'ISO
 cat > /respinguy-build-dir/isolinux/isolinux.cfg <<EOF
 ui menu.c32
 prompt 0
-menu title ResPinGuy
+menu title $MENU_NAME
 timeout 30
 menu background /isolinux/bootimg.png
 
 label respinguy
-    menu label ResPinGuy - Live
+    menu label $MENU_NAME - Live
     menu default
     linux /vmlinuz
     append initrd=/initrd $BOOTARGS quiet $MASKS
 
-label respinguy-novga
-    menu label ResPinGuy - Live (no modeset)
-    linux /vmlinuz
-    append initrd=/initrd $BOOTARGS nomodeset $MASKS
+menu begin ^Avance...
+    menu title Avance...
+    label respinguy-novga
+        menu label $MENU_NAME - Live (no modeset)
+        linux /vmlinuz
+        append initrd=/initrd $BOOTARGS nomodeset $MASKS
 
-label respinguy-debug
-    menu label ResPinGuy - Live (debug)
-    linux /vmlinuz
-    append initrd=/initrd $BOOTARGS rd.debug rd.info $MASKS
+    label respinguy-debug
+        menu label $MENU_NAME - Live (debug)
+        linux /vmlinuz
+        append initrd=/initrd $BOOTARGS rd.debug rd.info $MASKS
+EOF
+
+if [ -n "$MEMTEST_BIOS" ]; then
+    cat >> /respinguy-build-dir/isolinux/isolinux.cfg <<EOF
+
+    label memtest
+        menu label Memoire (Memtest86+)
+        kernel /isolinux/memtest
+EOF
+fi
+
+cat >> /respinguy-build-dir/isolinux/isolinux.cfg <<EOF
+menu end
 EOF
 
 if [ -n "$RPGHOME" ] && [ "$RPGHOME" != "/" ]; then
@@ -422,6 +502,17 @@ NoDisplay=true
 X-GNOME-Autostart-enabled=true
 EOF
     chmod 0644 "$RPG_ETC_TMP/xdg/autostart/00-respinguy-live-desktop.desktop"
+
+    # XFCE/Thunar : exécuter directement les lanceurs, sans demande
+    # « le fichier texte semble être un script exécutable ».
+    mkdir -p "$RPG_ETC_TMP/xdg/xfce4/xfconf/xfce-perchannel-xml"
+    cat > "$RPG_ETC_TMP/xdg/xfce4/xfconf/xfce-perchannel-xml/thunar.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="thunar" version="1.0">
+  <property name="misc-exec-shell-scripts-silently" type="bool" value="true"/>
+</channel>
+EOF
+    chmod 0644 "$RPG_ETC_TMP/xdg/xfce4/xfconf/xfce-perchannel-xml/thunar.xml"
 
     echo "[INFO] Live : utilisateur $RPG_LIVE_USER (autologin, sans mot de passe)"
 fi
@@ -665,32 +756,74 @@ sleep 1
 if [ "$RPG_UEFI" -eq 1 ]; then
     rpg_step 91 "Préparation du démarrage UEFI"
     mkdir -p /respinguy-build-dir/boot
-    cat > /respinguy-build-dir/grub.cfg <<EOF
+    {
+        cat <<EOF
 set timeout=30
 set default=0
+EOF
+        if [ "$BOOT_IMG_OK" -eq 1 ]; then
+            cat <<'EOF'
+insmod all_video
+insmod gfxterm
+insmod font
+insmod png
+insmod jpeg
+set gfxmode=auto
+set gfxpayload=keep
+loadfont /boot/grub/fonts/unicode.pf2
+terminal_output gfxterm
+background_image /boot/grub/bootimg-rpg.png
+EOF
+        fi
+        cat <<'EOF'
+set color_normal=white/black
+set menu_color_normal=yellow/black
+set menu_color_highlight=black/green
+EOF
+        cat <<EOF
 
 search --no-floppy --label $ISOLABEL --set=root
 
-menuentry "ResPinGuy - Live" {
+menuentry "$MENU_NAME - Live" {
     linux /vmlinuz $BOOTARGS quiet $MASKS
     initrd /initrd
 }
 
-menuentry "ResPinGuy - Live (no modeset)" {
-    linux /vmlinuz $BOOTARGS nomodeset $MASKS
-    initrd /initrd
-}
+submenu "Avancé..." {
+    menuentry "$MENU_NAME - Live (no modeset)" {
+        linux /vmlinuz $BOOTARGS nomodeset $MASKS
+        initrd /initrd
+    }
 
-menuentry "ResPinGuy - Live (debug)" {
-    linux /vmlinuz $BOOTARGS rd.debug rd.info $MASKS
-    initrd /initrd
+    menuentry "$MENU_NAME - Live (debug)" {
+        linux /vmlinuz $BOOTARGS rd.debug rd.info $MASKS
+        initrd /initrd
+    }
+EOF
+        if [ -n "$MEMTEST_EFI" ]; then
+            cat <<'EOF'
+
+    menuentry "Mémoire (Memtest86+)" {
+        chainloader /memtest.efi
+    }
+EOF
+        fi
+        cat <<'EOF'
 }
 EOF
+    } > /respinguy-build-dir/grub.cfg
+
+    GRUB_BG_ARGS=()
+    if [ "$BOOT_IMG_OK" -eq 1 ]; then
+        GRUB_BG_ARGS=("boot/grub/bootimg-rpg.png=/respinguy-build-dir/bootimg-rpg.png")
+    fi
 
     if "$GRUB_MKSTANDALONE" --directory="$GRUB_EFI_DIR" --format=x86_64-efi \
+        --fonts=unicode \
         --output=/respinguy-build-dir/BOOTX64.EFI \
-        --modules="part_gpt part_msdos fat iso9660 normal linux configfile search search_label search_fs_uuid search_fs_file echo test true sleep reboot halt" \
-        "boot/grub/grub.cfg=/respinguy-build-dir/grub.cfg"; then
+        --modules="part_gpt part_msdos fat iso9660 normal linux configfile search search_label search_fs_uuid search_fs_file echo test true sleep reboot halt chain all_video gfxterm png jpeg" \
+        "boot/grub/grub.cfg=/respinguy-build-dir/grub.cfg" \
+        "${GRUB_BG_ARGS[@]}"; then
         dd if=/dev/zero of=/respinguy-build-dir/boot/efi.img bs=1M count=32 2>/dev/null
         if "$MKFS_VFAT" -F 16 -n EFIBOOT /respinguy-build-dir/boot/efi.img >/dev/null 2>&1 \
            && mmd -i /respinguy-build-dir/boot/efi.img ::/EFI ::/EFI/BOOT \

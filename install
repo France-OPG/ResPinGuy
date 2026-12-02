@@ -58,6 +58,7 @@ cp -r ResPinGuy-File/ /usr/share/ && echo "... [1/5]" || exit 1
 sed -i 's/\r$//' /usr/share/ResPinGuy-File/respinguy-gui-launch \
     /usr/share/ResPinGuy-File/respinguy-live-desktop 2>/dev/null || true
 cp -r ResPinGuy-File-Config/ /usr/share/ && echo "... [2/5]" || exit 1
+rm -f /usr/share/ResPinGuy-File-Config/bootimg.png 2>/dev/null || true
 rm -rf /usr/share/respinguy-gui
 cp -r ResPinGuy-GUI/ /usr/share/respinguy-gui && echo "... [3/5]" || exit 1
 mkdir -p /usr/share/applications /usr/share/icons/hicolor/scalable/apps

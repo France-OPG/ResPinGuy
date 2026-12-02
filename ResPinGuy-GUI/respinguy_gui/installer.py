@@ -22,9 +22,17 @@ from . import common  # noqa: E402
 class InstallerWindow(Gtk.Assistant):
     def __init__(self, app=None):
         super().__init__(application=app) if app else super().__init__()
-        self.set_title(f"Installateur ResPinGuy {common.read_version()}")
+        self.image_name = common.image_name()
+        self.set_title(self.image_name)
         self.set_default_size(900, 650)
-        self.set_icon_name("respinguy")
+        icon_path = common.installer_icon_path()
+        if icon_path:
+            try:
+                self.set_icon_from_file(icon_path)
+            except Exception:  # noqa: BLE001
+                self.set_icon_name("respinguy")
+        else:
+            self.set_icon_name("respinguy")
         self.set_modal(False)
 
         self.disks: list[dict] = []
@@ -70,7 +78,8 @@ class InstallerWindow(Gtk.Assistant):
         # 1. Bienvenue
         intro = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
         intro.pack_start(self._label(
-            f"<span size='xx-large' weight='bold'>ResPinGuy {common.read_version()}</span>"
+            f"<span size='xx-large' weight='bold'>"
+            f"{GLib.markup_escape_text(self.image_name)}</span>"
             "\n<span size='large'>Installer le système sur le disque</span>"
         ), False, False, 0)
         intro.pack_start(self._label(

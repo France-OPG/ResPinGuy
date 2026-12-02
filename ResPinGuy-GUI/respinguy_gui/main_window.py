@@ -127,7 +127,7 @@ class AdvancedDialog(Gtk.Dialog):
     def __init__(self, parent, cfg: dict[str, str], lang: str = "fr"):
         self.lang = lang
         super().__init__(title=self.tr("adv.title"), transient_for=parent, modal=True)
-        self.set_default_size(820, 600)
+        self.set_default_size(880, 720)
         self.add_button(self.tr("common.cancel"), Gtk.ResponseType.CANCEL)
         self.add_button(self.tr("common.save"), Gtk.ResponseType.OK)
         self.set_default_response(Gtk.ResponseType.OK)
@@ -195,6 +195,37 @@ class AdvancedDialog(Gtk.Dialog):
         self.installer_entry.set_tooltip_text(self.tr("adv.installer_hint"))
         add_row(6, self.tr("adv.installer_name"), self.installer_entry)
 
+        icon_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.installer_icon_chooser = self._image_chooser()
+        icon_path = cfg.get("installer_icon") or ""
+        if icon_path and Path(icon_path).is_file():
+            self.installer_icon_chooser.set_filename(icon_path)
+        icon_reset = Gtk.Button(label=self.tr("adv.reset"))
+        icon_reset.set_tooltip_text(self.tr("adv.installer_icon_hint"))
+        icon_reset.connect(
+            "clicked", lambda *_: self.installer_icon_chooser.unselect_all()
+        )
+        icon_box.pack_start(self.installer_icon_chooser, True, True, 0)
+        icon_box.pack_start(icon_reset, False, False, 0)
+        add_row(7, self.tr("adv.installer_icon"), icon_box)
+
+        boot_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.boot_image_chooser = self._image_chooser(boot=True)
+        boot_path = cfg.get("boot_image") or ""
+        if boot_path and Path(boot_path).is_file():
+            self.boot_image_chooser.set_filename(boot_path)
+        boot_system = Gtk.Button(label=self.tr("adv.boot_system"))
+        boot_system.set_tooltip_text(self.tr("adv.boot_image_hint"))
+        boot_system.connect("clicked", self._on_detect_boot_image)
+        boot_reset = Gtk.Button(label=self.tr("adv.reset"))
+        boot_reset.connect(
+            "clicked", lambda *_: self.boot_image_chooser.unselect_all()
+        )
+        boot_box.pack_start(self.boot_image_chooser, True, True, 0)
+        boot_box.pack_start(boot_system, False, False, 0)
+        boot_box.pack_start(boot_reset, False, False, 0)
+        add_row(8, self.tr("adv.boot_image"), boot_box)
+
         area.pack_start(grid, False, False, 0)
 
         detect = Gtk.Button(label=self.tr("adv.detect"))
@@ -242,6 +273,36 @@ class AdvancedDialog(Gtk.Dialog):
             f"<span size='small'>{GLib.markup_escape_text(text)}</span>"
         )
 
+    def _image_chooser(self, boot: bool = False) -> Gtk.FileChooserButton:
+        chooser = Gtk.FileChooserButton(
+            title=self.tr("adv.choose_image"),
+            action=Gtk.FileChooserAction.OPEN,
+        )
+        chooser.set_hexpand(True)
+        image_filter = Gtk.FileFilter()
+        image_filter.set_name(self.tr("adv.images"))
+        patterns = ["*.png", "*.jpg", "*.jpeg"]
+        if not boot:
+            patterns += ["*.svg", "*.webp"]
+        for pattern in patterns:
+            image_filter.add_pattern(pattern)
+        chooser.add_filter(image_filter)
+        return chooser
+
+    @staticmethod
+    def _chooser_path(chooser) -> str:
+        path = chooser.get_filename() or ""
+        return path if path and Path(path).is_file() else ""
+
+    def _on_detect_boot_image(self, *_args):
+        path = common.detect_grub_background()
+        if path:
+            self.boot_image_chooser.set_filename(path)
+        else:
+            common.show_error(
+                self, self.tr("adv.boot_image"), self.tr("errors.grub_image")
+            )
+
     def get_config(self) -> dict[str, str]:
         cfg = dict(self.cfg)
         cfg.update(
@@ -254,6 +315,8 @@ class AdvancedDialog(Gtk.Dialog):
             installer_name=(
                 self.installer_entry.get_text().strip() or DEFAULT_INSTALLER_NAME
             ),
+            installer_icon=self._chooser_path(self.installer_icon_chooser),
+            boot_image=self._chooser_path(self.boot_image_chooser),
         )
         return cfg
 
@@ -627,6 +690,8 @@ class MainWindow(Gtk.ApplicationWindow):
         self.cfg.setdefault("home", "")
         self.cfg.setdefault("lang", "fr")
         self.cfg.setdefault("installer_name", DEFAULT_INSTALLER_NAME)
+        self.cfg.setdefault("installer_icon", "")
+        self.cfg.setdefault("boot_image", "")
         if not self.cfg.get("kernel") or not self.cfg.get("vmlinuz"):
             try:
                 data = common.detect_kernel()
@@ -650,6 +715,8 @@ class MainWindow(Gtk.ApplicationWindow):
         cfg.setdefault("initrd", "")
         cfg.setdefault("lang", "fr")
         cfg.setdefault("installer_name", DEFAULT_INSTALLER_NAME)
+        cfg.setdefault("installer_icon", "")
+        cfg.setdefault("boot_image", "")
 
         old_mode = cfg.get("mode", "none")
         if self.home_switch.get_active():

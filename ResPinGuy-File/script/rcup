@@ -9,3 +9,15 @@ if [ -z "$HOME" ]; then echo "[ERREUR] HOME non défini dans respinguy-config.";
 rm -rf /etc/skel/*
 cp -r "$HOME/." /etc/skel/
 echo "[OK] $HOME copié dans /etc/skel/ (avec persistance)"
+
+# Retire les raccourcis spécifiques au live (créés par respinguy-live-desktop)
+# pour qu'ils ne soient pas recopiés dans /etc/skel.
+for f in /etc/skel/.local/share/applications/respinguy-g.desktop \
+         /etc/skel/.local/share/applications/respinguy-install-g.desktop; do
+    [ -f "$f" ] || continue
+    grep -q '^NoDisplay=' "$f" 2>/dev/null && rm -f "$f"
+done
+for f in /etc/skel/Desktop/*.desktop /etc/skel/Bureau/*.desktop; do
+    [ -f "$f" ] || continue
+    grep -qE '^Exec=.*respinguy.*--install' "$f" 2>/dev/null && rm -f "$f"
+done

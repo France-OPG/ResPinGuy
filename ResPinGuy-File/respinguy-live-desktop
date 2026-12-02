@@ -46,6 +46,13 @@ SAFE_NAME="${INSTALLER_NAME//\//_}"
 SAFE_NAME="${SAFE_NAME//$'\n'/ }"
 [ -n "$SAFE_NAME" ] || SAFE_NAME="Installer l'OS"
 
+# Icône personnalisée de l'installateur (copiée dans le live au build).
+INSTALLER_ICON="respinguy"
+ICON_EXT=$(cat /var/lib/respinguy/installer-icon.ext 2>/dev/null | head -n1)
+if [ -n "$ICON_EXT" ] && [ -f "/var/lib/respinguy/installer-icon.$ICON_EXT" ]; then
+    INSTALLER_ICON="/var/lib/respinguy/installer-icon.$ICON_EXT"
+fi
+
 # PCManFM/LXDE : ne pas afficher la boite "script executable" pour les lanceurs.
 libfm_conf="$HOME/.config/libfm/libfm.conf"
 mkdir -p "$(dirname "$libfm_conf")" 2>/dev/null || true
@@ -59,6 +66,26 @@ elif grep -q '^\[config\]' "$libfm_conf" 2>/dev/null; then
     fi
 else
     printf '\n[config]\nquick_exec=1\n' >> "$libfm_conf" 2>/dev/null || true
+fi
+
+# Lanceurs exécutés directement, sans demande « script exécutable ».
+# Thunar :
+if command -v xfconf-query >/dev/null 2>&1; then
+    xfconf-query -c thunar -p /misc-exec-shell-scripts-silently \
+        -n -t bool -s true 2>/dev/null \
+      || xfconf-query -c thunar -p /misc-exec-shell-scripts-silently \
+        -t bool -s true 2>/dev/null || true
+fi
+# Nemo / Nautilus / Caja :
+if command -v gsettings >/dev/null 2>&1; then
+    gsettings set org.nemo.preferences executable-text-activation 'launch' 2>/dev/null || true
+    gsettings set org.gnome.nautilus.preferences executable-text-activation 'launch' 2>/dev/null || true
+    gsettings set org.mate.caja.preferences executable-text-activation 'launch' 2>/dev/null || true
+fi
+# KDE / Dolphin :
+if command -v kwriteconfig5 >/dev/null 2>&1; then
+    kwriteconfig5 --file kioslaverc --group "Executable scripts" \
+        --key behaveAsExecutables true 2>/dev/null || true
 fi
 
 place_icon() {
@@ -101,16 +128,31 @@ fi
 src_entry="/usr/share/applications/respinguy-install-g.desktop"
 user_apps="$HOME/.local/share/applications"
 user_entry="$user_apps/respinguy-install-g.desktop"
+mkdir -p "$user_apps" 2>/dev/null || true
+
+# En live, l'application ResPinGuy (hors installateur) ne doit pas apparaître
+# dans le menu démarrer : on la masque via un override utilisateur.
+main_src="/usr/share/applications/respinguy-g.desktop"
+main_dst="$user_apps/respinguy-g.desktop"
+if [ -f "$main_src" ]; then
+    sed -e '/^NoDisplay=/d' \
+        -e '/^\[Desktop Entry\]/a NoDisplay=true' \
+        "$main_src" > "$main_dst" 2>/dev/null || true
+    chmod 0644 "$main_dst" 2>/dev/null || true
+    echo "Entrée ResPinGuy masquée en live : $main_dst"
+fi
+
 if [ -f "$src_entry" ]; then
-    mkdir -p "$user_apps" 2>/dev/null || true
     clean_name="${INSTALLER_NAME//$'\n'/ }"
     clean_name="${clean_name//$'\r'/}"
     esc_name=$(printf '%s' "$clean_name" | sed 's/[\\&|]/\\&/g')
     sed -e '/^Name=/d' \
         -e '/^Name\[/d' \
         -e '/^NoDisplay=/d' \
+        -e '/^Icon=/d' \
         -e "/^\[Desktop Entry\]/a Name=$esc_name" \
         -e '/^\[Desktop Entry\]/a NoDisplay=false' \
+        -e "/^\[Desktop Entry\]/a Icon=$INSTALLER_ICON" \
         "$src_entry" > "$user_entry" 2>/dev/null || true
     chmod 0644 "$user_entry" 2>/dev/null || true
     if command -v update-desktop-database >/dev/null 2>&1; then
@@ -136,7 +178,7 @@ else
 fi
 
 if command -v notify-send >/dev/null 2>&1; then
-    notify-send -i respinguy -a ResPinGuy \
+    notify-send -i "$INSTALLER_ICON" -a ResPinGuy \
         "$INSTALLER_NAME" "L'installateur est disponible sur le bureau." 2>/dev/null || true
 fi
 

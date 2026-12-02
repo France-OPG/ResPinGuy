@@ -46,6 +46,7 @@ echo "Suppression des fichiers..."
 rm -rf /usr/share/ResPinGuy-File/ && echo "... [1/7]"
 rm -rf /usr/share/ResPinGuy-File-Config/ && echo "... [2/7]"
 rm -rf /usr/share/respinguy-gui/ && echo "... [3/7]"
+rm -rf /var/lib/respinguy/ 2>/dev/null || true
 rm -f /usr/share/applications/respinguy-g.desktop /usr/share/applications/respinguy-install-g.desktop && echo "... [4/7]"
 rm -f /usr/share/icons/hicolor/scalable/apps/respinguy.svg && echo "... [5/7]"
 rm -rf /respinguy-build-dir/ && echo "... [6/7]"

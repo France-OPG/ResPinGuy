@@ -4,6 +4,26 @@ Toutes les modifications notables de ResPinGuy sont consignées ici.
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.0.0/).
 Les entrées les plus récentes sont en haut.
 
+## [0.62] - 2026-12-02
+
+### Ajouté
+- Configuration avancée : **icône personnalisée de l'installeur live**
+  (PNG/JPEG/SVG) et **image de fond du menu de démarrage**.
+- Bouton « GRUB système » pour réutiliser l'image de fond du GRUB installé.
+- Memtest86+ dans le menu de démarrage lorsqu'il est présent sur le système.
+- Sous-menu « Avancé... » pour les options *no modeset* et *debug* (GRUB et
+  ISOLINUX).
+
+### Modifié
+- En live, l'application ResPinGuy n'apparaît plus dans le menu démarrer :
+  seul l'installateur est visible.
+- Installateur graphique et texte : le titre affiche le **nom de l'image**,
+  sans numéro de version.
+- Le menu de démarrage utilise le nom de l'image et l'image
+  `bootimg-rpg.png` par défaut au lieu de l'ancienne `bootimg.png` (supprimée).
+- Les gestionnaires de fichiers du live exécutent directement les lanceurs,
+  sans demander « script exécutable ».
+
 ## [0.61] - 2026-12-02
 
 ### Modifié

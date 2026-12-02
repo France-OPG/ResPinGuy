@@ -53,8 +53,8 @@ RPG_FILE_DIR="/usr/share/ResPinGuy-File"
 RPG_LOG="${RPG_LOG:-/tmp/respinguy-install.log}"
 RPG_TARGET="/mnt/respinguy-target"
 CHROOT_PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-RPG_VERSION=$(cat "$RPG_FILE_DIR/VERSION" 2>/dev/null | head -n1)
-[ -n "$RPG_VERSION" ] || RPG_VERSION="0.61"
+RPG_IMAGE_NAME=$(RPG_SOFT=1 bash -c 'exit() { :; }; . /usr/share/ResPinGuy-File-Config/respinguy-config >/dev/null 2>&1; printf "%s" "${RPGBUILDNAME:-}"' 2>/dev/null)
+[ -n "$RPG_IMAGE_NAME" ] || RPG_IMAGE_NAME="ResPinGuy"
 
 # Interface : whiptail/dialog si disponibles, sinon texte
 RPG_UI="basic"
@@ -63,7 +63,7 @@ if [ -t 0 ] && [ -t 1 ] && command -v whiptail >/dev/null 2>&1; then
 elif [ -t 0 ] && [ -t 1 ] && command -v dialog >/dev/null 2>&1; then
     RPG_UI="dialog"
 fi
-RPG_BACKTITLE="ResPinGuy $RPG_VERSION"
+RPG_BACKTITLE="$RPG_IMAGE_NAME"
 RPG_NEWT='root=yellow,black
 window=yellow,black
 border=blue,black
@@ -98,7 +98,7 @@ ask() {
     local value
     if [ "$RPG_UI" != "basic" ]; then
         value=$(NEWT_COLORS="$RPG_NEWT" "$RPG_UI" \
-            --title "ResPinGuy" --backtitle "$RPG_BACKTITLE" \
+            --title "$RPG_IMAGE_NAME" --backtitle "$RPG_BACKTITLE" \
             --cancel-button "Annuler" --ok-button "Valider" \
             --inputbox "$prompt" 12 78 3>&1 1>&2 2>&3) || return 1
         printf '%s' "$value"
@@ -114,7 +114,7 @@ yesno() {
     local value
     if [ "$RPG_UI" != "basic" ]; then
         NEWT_COLORS="$RPG_NEWT" "$RPG_UI" \
-            --title "ResPinGuy" --backtitle "$RPG_BACKTITLE" \
+            --title "$RPG_IMAGE_NAME" --backtitle "$RPG_BACKTITLE" \
             --yes-button "Oui" --no-button "Non" \
             --yesno "$prompt" 14 78
         return $?
@@ -207,7 +207,7 @@ rpg_i_screen() {
     [ -n "$last" ] || last="Préparation..."
     clear
     printf '%s%s' "$C_BLACK_BG" "$C_YELLOW"
-    printf '\n  ResPinGuy %s - Installation\n' "$RPG_VERSION"
+    printf '\n  %s - Installation\n' "$RPG_IMAGE_NAME"
     printf '  %s%s\n' "$(printf '%*s' 70 '' | tr ' ' '_')" "$C_RESET"
     printf '\n  %s[%s%s%s]%s %3d%%  %s%s %s%s\n\n' \
         "$C_BLUE" "$C_GREEN" "$bar" "$C_BLUE" "$C_RESET" \
@@ -332,7 +332,7 @@ rpg_run_worker() {
         exit 1
     fi
 
-    ui_msg "Installation terminée" "ResPinGuy $RPG_VERSION a été installé.\n\nDisque    : $DISK\nDémarrage : $BOOT_MODE\nJournal   : /var/log/respinguy-install.log"
+    ui_msg "Installation terminée" "$RPG_IMAGE_NAME a été installé.\n\nDisque    : $DISK\nDémarrage : $BOOT_MODE\nJournal   : /var/log/respinguy-install.log"
     if yesno "Redémarrer maintenant ?"; then
         sync
         umount -R "$RPG_TARGET" 2>/dev/null || true
@@ -345,7 +345,7 @@ rpg_run_worker() {
 
 frontend() {
     say "=============================================="
-    say " ResPinGuy $RPG_VERSION - Installation sur le disque"
+    say " $RPG_IMAGE_NAME - Installation sur le disque"
     say "=============================================="
     say "Journal : $RPG_LOG"
     say "Distribution : $DISTRO"
@@ -357,7 +357,7 @@ frontend() {
     say ""
 
     if [ "$RPG_UI" != "basic" ]; then
-        ui_msg "ResPinGuy $RPG_VERSION" "Bienvenue dans l'installateur ResPinGuy.\n\nDistribution : $DISTRO\nArchitecture : $(uname -m)\nDémarrage : $BOOT_MODE\n\nATTENTION : le disque choisi sera entièrement effacé.\nToutes ses données seront perdues."
+        ui_msg "$RPG_IMAGE_NAME" "Bienvenue dans l'installateur $RPG_IMAGE_NAME.\n\nDistribution : $DISTRO\nArchitecture : $(uname -m)\nDémarrage : $BOOT_MODE\n\nATTENTION : le disque choisi sera entièrement effacé.\nToutes ses données seront perdues."
     fi
 
     if ! yesno "Continuer l'installation ?"; then

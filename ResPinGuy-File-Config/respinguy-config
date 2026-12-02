@@ -32,6 +32,12 @@ RPGHOME=${RPGHOME:-/home/ResPinGuy}
 # Nom de l'icone et du raccourci de l'installateur dans le live
 RPG_INSTALLER_NAME=${RPG_INSTALLER_NAME:-"Installer l'OS"}
 
+# Icone personnalisee de l'installateur (PNG, SVG, JPEG). Vide = icone ResPinGuy.
+RPG_INSTALLER_ICON=${RPG_INSTALLER_ICON:-}
+
+# Image de fond du menu de demarrage. Vide = bootimg-rpg.png fourni.
+RPG_BOOT_IMAGE=${RPG_BOOT_IMAGE:-}
+
 #_____________________________________________________________________________________________
 # Configuration du repertoire home utilisateur
 # (l'interface ecrit ces variables dans respinguy-config.local)

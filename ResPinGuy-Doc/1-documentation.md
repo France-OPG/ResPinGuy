@@ -180,7 +180,8 @@ Limites physiques :
 - sur un système installé : configuration et création de l'ISO ;
 - en live : installateur graphique uniquement (comme la TUI) ;
 - une icône « Installer l'OS » est placée sur le bureau du live ; son nom est
-  réglable dans la Configuration avancée ;
+  réglable dans la Configuration avancée ; l'application ResPinGuy elle-même
+  est masquée du menu démarrer en live ;
 - si GTK3/PyGObject est absent, l'interface texte reste disponible.
 
 Les actions privilégiées utilisent `sudo` (live, sans mot de passe) ou `pkexec`
@@ -246,7 +247,10 @@ La configuration avancée permet de régler :
 - le chemin de l'initrd ;
 - les dossiers inclus dans le squashfs ;
 - le mode `/home` (aucun, ISO, persistance) et le dossier à inclure ;
-- le nom de l'installeur affiché dans le live (défaut : `Installer l'OS`).
+- le nom de l'installeur affiché dans le live (défaut : `Installer l'OS`) ;
+- l'icône personnalisée de l'installeur (PNG, JPEG ou SVG) ;
+- l'image de fond du menu de démarrage : image ResPinGuy par défaut
+  (`bootimg-rpg.png`), image du GRUB système ou fichier personnalisé.
 
 Le bouton de détection utilise `respinguy-kernel-detect` : il lit
 `/etc/os-release` et cherche le noyau et l'initrd dans `/boot` ou à la racine,
@@ -256,6 +260,10 @@ LFS/inconnue). Les chemins restent modifiables à la main.
 Le build utilise l'initrd fourni s'il contient `dmsquash-live` ; sinon il le
 génère avec dracut. Il s'arrête si le noyau, l'architecture ou un initrd live
 utilisable manquent.
+
+Les menus de démarrage (GRUB UEFI et ISOLINUX) affichent le nom de l'image.
+Les options *no modeset* et *debug* sont regroupées dans un sous-menu
+« Avancé... ». Memtest86+ est ajouté automatiquement s'il est installé.
 
 ### Installateur (live uniquement)
 
